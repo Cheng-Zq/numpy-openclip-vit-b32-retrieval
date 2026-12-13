@@ -22,7 +22,8 @@
 ├── test.py              # 参考数值校验与交互式检索（题目提供）
 ├── openclip.npz         # 613 MB 微调权重（未提交，从畅课平台下载后放入本目录）
 ├── data.csv             # N24News 源数据 20,000 条元信息（24 MB，未提交，见"数据与许可"）
-├── demo_data/           # 10 张演示图（images/）、cases.json、教师参考特征 reference.npz
+├── demo_data/           # 10 张演示图（images/）、cases.json、教师参考特征 reference.npz，
+│                        # 以及 README.md 与 rebuild.py（数据恢复脚本）
 └── report/              # 实验报告 PDF、可打印 HTML 源与插图
 ```
 
@@ -87,8 +88,8 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 | 理论计算量 | 8.86 GFLOP / 图，6.00 GFLOP / 文本（乘加计 2） |
 | 单图编码 | 0.350 s（3 次中位数 0.325 / 0.350 / 0.364） |
 | 单条文本编码 | 0.302 s（0.299 / 0.302 / 0.315） |
-| 10 图批编码 | 4.51 s（3 次中位数） |
-| 10 文本批编码 | 4.39 s（3 次中位数） |
+| 10 图连续编码（逐张调用） | 4.51 s（10 次调用合计，3 次取中位数） |
+| 10 文本连续编码（逐条调用） | 4.39 s（10 次调用合计，含分词） |
 | 与教师参考最大误差 | 图像 4.3e-7，文本 2.5e-7，token 完全一致 |
 | 相似度 | 对角均值 0.7822，非对角均值 0.5475，两者相差 0.2347；逐样本判别间隔（正确对减最强干扰项）平均 0.165，最小 0.096 |
 | 双向 Top-1 | 10/10 与 10/10（10 条精选样例，非数据集准确率） |
@@ -96,4 +97,4 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 
 ## 数据与许可
 
-`demo_data` 中的图片与文本来自 N24News（The New York Times 新闻图文对）子集，仅用于课程实验；`data.csv` 保留 20,000 条源记录与原始链接。`openclip.npz` 体积 613 MB，超过 GitHub 单文件限制，未随仓库提交；按课程要求从畅课平台获取后放在本目录即可运行。
+`demo_data` 中的图片与文本来自 N24News（The New York Times 新闻图文对）子集，仅用于课程实验；`data.csv` 保留 20,000 条源记录与原始链接，24 MB，未随仓库提交（课程发布包内自带，或按畅课平台说明获取）。`openclip.npz` 体积 613 MB，超过 GitHub 单文件限制，未随仓库提交；按课程要求从畅课平台获取后放在本目录即可运行。
