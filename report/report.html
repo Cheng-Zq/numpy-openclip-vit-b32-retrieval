@@ -79,7 +79,7 @@
     <div class="row"><div class="label">课　程　名　称</div><div class="field">Python 程序设计</div></div>
     <div class="row"><div class="label">项　目　名　称</div><div class="field" style="font-size:11pt">基于 NumPy 的 OpenCLIP ViT-B-32 图像–文本双向检索</div></div>
     <div class="row"><div class="label">学　　　　　院</div><div class="field">人工智能学院</div></div>
-    <div class="row"><div class="label">专　　　　　业</div><div class="field">&nbsp;</div></div>
+    <div class="row"><div class="label">专　　　　　业</div><div class="field">人工智能（IEEE 荣誉班）</div></div>
     <div class="row"><div class="label">指　导　教　师</div><div class="field">舒　婷</div></div>
     <div class="row"><div class="label">报　告　人</div>
       <div class="field" style="max-width:44mm">程宗庆</div>
@@ -124,7 +124,7 @@
 
 <p>其中 100 来自可学习参数 <span class="var">logit_scale</span>=4.60517，即温度 <span class="var">τ</span>=0.01。温度是「锐度旋钮」：温度越低，softmax 越接近硬性取最大，模型对相似度的细微差别越敏感。该权重取 0.01 说明微调后的模型非常自信。损失对两个方向各做一次行方向的交叉熵（行 <span class="var">i</span> 的正确候选是列 <span class="var">i</span>），再取平均：</p>
 
-<div class="eq"><span class="var">L</span> = ½ [ (1/<span class="var">B</span>) Σ<sub><span class="var">i</span></sub> ( log Σ<sub><span class="var">j</span></sub> exp(<span class="var">z<sub>ij</sub></span> − <span class="var">m<sub>i</sub></span>) − (<span class="var">z<sub>ii</sub></span> − <span class="var">m<sub>i</sub></span>) )<sub>文→图</sub> + (同式，转置)<sub>图→文</sub> ]</div>
+<div class="eq"><span class="var">L</span> = ½ [ (1/<span class="var">B</span>) Σ<sub><span class="var">i</span></sub> ( log Σ<sub><span class="var">j</span></sub> exp(<span class="var">z<sub>ij</sub></span> − <span class="var">m<sub>i</sub></span>) − (<span class="var">z<sub>ii</sub></span> − <span class="var">m<sub>i</sub></span>) )<sub>图→文</sub> + (同式，转置)<sub>文→图</sub> ]</div>
 
 <p class="noindent small">式中 <span class="var">m<sub>i</sub></span>=max<sub><span class="var">j</span></sub> <span class="var">z<sub>ij</sub></span> 是为防止 exp 上溢而减去的行最大值，它在减法两侧同时出现，不改变损失的数学值。</p>
 
@@ -244,24 +244,24 @@ attended = weights @ v                                           # [B,H,L,64]</p
 
 <h2>4.3　计算性能</h2>
 
-<p>按乘加各计一次浮点运算，单张图片的理论计算量约 8.86 GFLOP（视觉塔 12 层约占 8.6 GFLOP），单条文本约 6.00 GFLOP。实测单图编码 0.350 s、单条文本 0.302 s（各取 3 次中位数，见表 4），折合有效算力约 25 GFLOP/s，远低于本机 BLAS 的峰值，说明瓶颈不在矩阵乘。</p>
+<p>按乘加各计一次浮点运算，单张图片的理论计算量约 8.86 GFLOP（视觉塔 12 层约占 8.6 GFLOP），单条文本约 6.00 GFLOP。实测单图编码 0.322 s、单条文本 0.288 s（各取 5 次中位数，见表 4），折合有效算力约 28 GFLOP/s（图像）与 21 GFLOP/s（文本），远低于本机 BLAS 的峰值，说明瓶颈不在矩阵乘。</p>
 
 <table class="rule">
   <thead><tr><th class="l">场景</th><th style="white-space:nowrap">单次耗时/s</th><th style="white-space:nowrap">每样本/s</th><th class="l">说明</th></tr></thead>
   <tbody>
-    <tr><td class="l">单张图片编码</td><td>0.350</td><td>0.350</td><td class="l">含 PNG/JPEG 解码与 BICUBIC 缩放</td></tr>
-    <tr><td class="l">单条文本编码</td><td>0.302</td><td>0.302</td><td class="l">含 BPE 分词（约 20–30 token）</td></tr>
-    <tr><td class="l">10 张图片连续编码</td><td>4.51</td><td>0.451</td><td class="l">逐张前向，10 次调用合计</td></tr>
-    <tr><td class="l">10 条文本连续编码</td><td>4.39</td><td>0.439</td><td class="l">逐条前向，10 次调用合计（含分词）</td></tr>
+    <tr><td class="l">单张图片编码</td><td>0.322</td><td>0.322</td><td class="l">含 JPEG 解码与 BICUBIC 缩放，5 次中位数</td></tr>
+    <tr><td class="l">单条文本编码</td><td>0.288</td><td>0.288</td><td class="l">含 BPE 分词（22–50 个 token），5 次中位数</td></tr>
+    <tr><td class="l">10 张图片连续编码</td><td>3.06</td><td>0.306</td><td class="l">逐张前向累加，3 次取中位数</td></tr>
+    <tr><td class="l">10 条文本连续编码</td><td>2.96</td><td>0.296</td><td class="l">逐条前向累加，3 次取中位数</td></tr>
   </tbody>
 </table>
-<div class="cap"><b>表 4</b>　本机（x86-64 CPU，NumPy 2.5.5，float32，OpenBLAS 4 线程）实测耗时，3 次取中位数。</div>
+<div class="cap"><b>表 4</b>　本机（x86-64 CPU，NumPy 2.5.5，float32，OpenBLAS 4 线程）同一进程内预热后实测。逐张调用的合计约为单次的 10 倍，说明这里只有串行调用、没有批量并行，单次固定的 Python/BLAS 开销很小。</div>
 
 <p>真正的开销来自 GELU。题目要求使用与真实权重一致的精确 GELU（0.5<span class="var">x</span>(1+erf(<span class="var">x</span>/√2))），而 <span class="var">math.erf</span> 只能对标量调用，于是实现里对每个元素做一次 Python 循环：视觉塔每层 MLP 有 50×3072=153,600 个元素，12 层约 184 万次标量调用，单图耗时的大部分都花在这里。文本塔每层 77×2048=157,696 个元素，量级相近。可以预期，若改成向量化的 erf 近似或 tanh 形式，端到端时间能下降一个明显比例。</p>
 
 <h2>4.4　边界情况</h2>
 
-<p>除常规样例外，还检查了四类容易出问题的输入。<b>超长文本</b>：把一句话重复 40 次（远超 77 token），分词结果为 77 个 token，最后一个位置被强制改成 EOT（位于下标 76），编码不报错；<b>中文输入</b>：「一只猫坐在窗台上」经 byte-level BPE 得到 21 个 token，EOT 位置正确，输出仍是单位向量（长度 1.000）；<b>批次与填充</b>：同一句话单独编码、放进 2 条与 4 条批次（其他样本长度不同、填充长度随之改变）后，该条的向量最大差为 1.3×10<sup>-7</sup>，图像同样如此（8.9×10<sup>-8</sup>）；差异只来自批量矩阵乘的 float32 舍入，与填充长度无关，说明因果掩码确实把 EOT 之后的填充挡在注意力之外；<b>单位化</b>：所有图像与文本向量的长度都落在 1±2×10<sup>-7</sup> 以内。</p>
+<p>除常规样例外，还检查了四类容易出问题的输入。<b>超长文本</b>：把一句话重复 40 次（远超 77 token），分词结果为 77 个 token，最后一个位置被强制改成 EOT（位于下标 76），编码不报错；<b>中文输入</b>：「一只猫坐在窗台上」经 byte-level BPE 得到 21 个 token，EOT 位置正确，输出仍是单位向量（长度 1.000）；<b>批次与填充</b>：同一句话单独编码、放进 2 条与 4 条批次（其他样本长度不同、填充长度随之改变）后，该条的向量最大差为 1.3×10<sup>-7</sup>；把图像批次加到 2、4、8 张时最大差为 0–1.3×10<sup>-7</sup>（多数为 8.9×10<sup>-8</sup>）；差异只来自批量矩阵乘的 float32 舍入，与填充长度无关，说明因果掩码确实把 EOT 之后的填充挡在注意力之外；<b>单位化</b>：所有图像与文本向量的长度都落在 1±2×10<sup>-7</sup> 以内。</p>
 
 <h2>4.5　命令行运行与交互</h2>
 
@@ -281,7 +281,7 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.</pre
 
 <p><b>正确性从哪来。</b>这次实现没有做任何「调参式」尝试，靠的是三重校验：先用表 1 的形状核对每个中间张量，再用 token 序列和逐元素容差对齐参考实现，最后用 10 条检索结果做端到端确认。三者缺一不可——形状对但轴选错仍能跑通，数值差 10<sup>-1</sup> 也可能让检索「碰巧」全对。表 2 里的错误都不会抛异常，这正是不用参考实现就很难自查的原因。</p>
 
-<p><b>性能与代价。</b>纯 NumPy 的代价主要体现在两点：一是 GELU 必须逐元素调用标准库函数，二是没有算子融合与缓存，每层都要重新分配中间数组。当前 0.35 s/图的单条延迟对交互式演示完全够用，但如果要检索 20,000 条候选，正确做法是把图库特征离线算好存成 <span class="var">.npz</span>（20,000 × 0.35 s ≈ 2.0 小时，可多进程分摊），在线只编码查询并用一次矩阵乘完成打分——这也是 <span class="var">--full-gallery</span> 模式的思路。进一步的优化方向包括：用 tanh 近似 GELU 并把 MLP 与前后的层归一化融合、文本塔引入 KV 缓存避免重复计算前缀、以及用 float16 存储权重配合 float32 累加。</p>
+<p><b>性能与代价。</b>纯 NumPy 的代价主要体现在两点：一是 GELU 必须逐元素调用标准库函数，二是没有算子融合与缓存，每层都要重新分配中间数组。当前 0.32 s/图的单条延迟对交互式演示完全够用，但如果要检索 20,000 条候选，正确做法是把图库特征离线算好存成 <span class="var">.npz</span>（20,000 × 0.32 s ≈ 1.8 小时，可多进程分摊），在线只编码查询并用一次矩阵乘完成打分——这也是 <span class="var">--full-gallery</span> 模式的思路。进一步的优化方向包括：用 tanh 近似 GELU 并把 MLP 与前后的层归一化融合、文本塔引入 KV 缓存避免重复计算前缀、以及用 float16 存储权重配合 float32 累加。</p>
 
 <p><b>评估的局限。</b>本文报告的 10/10 与 1.29×10<sup>-5</sup> 都是在课程挑选的 10 条成功样例上得到的：模型在这批数据上微调过，损失接近 0 反映的是训练集内的拟合程度，而不是泛化能力；10 个候选的检索也远比 20,000 个候选容易。若要做严肃评估，应当在完整图库上报告 Recall@1/5/10 与 mAP，并按栏目分层统计——新闻数据里艺术类的配图与标题对应关系通常比体育类更强，分栏目的指标才有诊断价值。就本次目标（复现前向推理并验证正确性）而言，这种样例级验证是合适的，但不能外推为模型精度。</p>
 
