@@ -190,8 +190,8 @@ class ImageEncoder:
 
         # Step 2: Project each patch to 768 features; [B,49,768]. [TODO-05]
         # The original patch convolution has no bias and uses [out,in] weights.
-        batch, length = patches.shape[0], patches.shape[1]
-        patches = patches.reshape(batch * length, patches.shape[2]) @ self.patch_weight.T
+        batch, length, dim = patches.shape
+        patches = patches.reshape(batch * length, dim) @ self.patch_weight.T
         patches = patches.reshape(batch, length, self.patch_weight.shape[0])
 
         # Step 3: Repeat the CLS token for every image; [1,1,768] -> [B,1,768]. (provided)
