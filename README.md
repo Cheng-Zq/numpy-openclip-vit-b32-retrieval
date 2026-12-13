@@ -7,7 +7,8 @@
 - 模型：ViT-B-32 双塔。视觉塔 12 层 / 宽 768 / 12 头；文本塔 12 层 / 宽 512 / 8 头；共享 512 维嵌入空间
 - 任务：给定任意文字返回最匹配的图片路径；给定任意图片返回最匹配的标题与摘要
 - 结果：与教师 FP32 参考实现的最大绝对误差 **4.3×10⁻⁷**（视觉）/ **2.5×10⁻⁷**（文本），10 条精选样例双向 Top-1 **10/10**
-- 实验报告：`report/main.pdf`（11 页：封面 + 9 页正文 + 批阅页）
+- 实验报告：`report/main.pdf`（11 页：封面 + 9 页正文 + 批阅页），排版源 `report/report.html`
+- 复验记录：`VERIFICATION.md`（提交前实跑的命令与输出）
 
 ## 目录结构
 
@@ -19,24 +20,40 @@
 ├── text_encoder.py      # 词嵌入 + 位置编码、因果注意力、EOT 池化（TODO-07）
 ├── preprocess_image.py  # 最短边 BICUBIC 缩放 + 中心裁剪 + CHW 归一化（题目提供）
 ├── preprocess_text.py   # 原始 49,408 词表 byte-level BPE、SOT/EOT、填充（题目提供）
-├── test.py              # 参考数值校验与交互式检索（题目提供）
+├── test.py              # 参考数值校验与交互式检索（题目提供，未改动）
+├── verify.py            # 独立校验：log-sum-exp 复算损失、余弦定义复算相似度、非平凡输入
 ├── openclip.npz         # 613 MB 微调权重（未提交，从畅课平台下载后放入本目录）
 ├── data.csv             # N24News 源数据 20,000 条元信息（24 MB，未提交，见"数据与许可"）
 ├── demo_data/           # 10 张演示图（images/）、cases.json、教师参考特征 reference.npz，
 │                        # 以及 README.md 与 rebuild.py（数据恢复脚本）
-└── report/              # 实验报告 PDF、可打印 HTML 源与插图
+├── report/              # 实验报告 PDF、可打印 HTML 排版源与插图
+└── VERIFICATION.md      # 提交前实跑记录（--check / verify.py / --text / --image / --output 的原始输出）
 ```
 
-## 运行
+## 从零复现（空目录起步）
 
 ```bash
-pip install numpy pillow          # 仅两个依赖
+# 1) 取代码
+git clone https://github.com/Cheng-Zq/numpy-openclip-vit-b32-retrieval.git
+cd numpy-openclip-vit-b32-retrieval
 
-python test.py --check            # 参考特征校验 + 5 文→图 / 5 图→文
+# 2) 依赖：只需要这两个
+python -m pip install numpy pillow
+
+# 3) 放入课程权重：从畅课发布包 Python_Final_Project.zip 取出 openclip.npz，
+#    放到仓库根目录（与 test.py 同级）。文件 613 MB，超过 GitHub 单文件限制，故未提交。
+#    Windows 示例：copy "C:\path\to\Python_Final_Project\openclip.npz" .
+
+# 4) 自检：与教师 FP32 参考比对 + 10 条检索用例（约 1 分钟）
+python test.py --check
+
+# 4b) 独立校验：用独立实现的 log-sum-exp 复算损失，并打印两塔相对参考的最大误差
+python verify.py
+
+# 5) 自由查询（文字→图片 / 图片→文字）
 python test.py --text "a person riding a bicycle"
-python test.py --image "C:/path/to/photo.jpg"
-python test.py --interactive      # 连续交互，输入 q 退出
-python test.py --text "a basketball player" --output results
+python test.py --image "demo_data/images/n24_01dd13ff-83c5-58ce-a321-018c6ae986e5.jpg"
+python test.py --interactive
 ```
 
 `--check` 的输出应包含：
@@ -76,8 +93,8 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 
 1. **权重方向**：原始 checkpoint 的线性层权重为 `[out,in]`，因此一律 `x @ W.T + b`；只有 `visual.proj` 与 `text_projection` 是 `[in,out]`，**不转置**。
 2. **数值稳定**：注意力 softmax 与交叉熵都先减去每行最大值，避免 `exp` 溢出；`LayerNorm` 使用 `1e-5`，L2 归一化把长度钳到 `1e-12`，防止除零。
-3. **因果掩码**：文本塔在 `scores[:, :, q, q+1:]` 上写 `-1e9`，保证位置 `i` 只能看到 `0..i`。真实 checkpoint 没有 padding-key mask，EOT 之前的填充位由因果掩码自然屏蔽，因此 EOT 行与填充长度无关。
-4. **EOT 池化**：用 `(row == 49407).argmax()` 取每行的首个 EOT 位置，再做索引和 `np.stack`，而不是假设固定第 77 位，这样用户文本里出现 `<|endoftext|>` 也能正确处理。
+3. **因果掩码**：文本塔在 `scores[:, :, q, q+1:]` 上写 `-1e9`，保证位置 `i` 只能看到 `0..i`。真实 checkpoint 没有 padding-key mask，EOT 之后补的 0（填充位）全在掩码区，因此 EOT 行与填充长度无关。
+4. **EOT 池化**：用 `(row == 49407).argmax()` 取每行的首个 EOT 位置，再做索引和 `np.stack`，而不是假设固定第 77 位，这样用户文本里出现 `<end_of_text>` 这个特殊词元时也能正确处理（分词器用 `<end_of_text>` / `<start_of_text>` 作为字面量）。
 5. **纯 NumPy 的代价**：GELU 用 `math.erf` 逐元素循环（保持与真实权重一致），是单张图像 0.32 s 推理时间的主要来源之一。
 
 ## 实测数据（本机 AMD Ryzen 9 8945HX，Windows 11，NumPy 2.5.5，float32，OpenBLAS 4 线程）
@@ -97,7 +114,8 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 
 ## 重新生成报告 PDF
 
-`report/report.html` 是排版源（A4、1 英寸页边距、页码已由打印后处理加在正文页脚），改动后可重新打印：
+`report/report.html` 是排版源（A4、1 英寸页边距、与课程 LaTeX 模板同版式：封面、Objectives、Overview、
+Implementations、Results、Discussion、批阅页），页码由打印后处理写进正文页脚。改动后可重新打印：
 
 ```bash
 "C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --no-pdf-header-footer \

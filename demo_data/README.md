@@ -1,3 +1,8 @@
+> **本仓库的说明**：`images/`、`cases.json` 与教师参考特征 `reference.npz` 已随仓库提交，克隆后可直接运行
+> `python test.py`。下面的 `rebuild.py` 是题目提供的恢复脚本，它按教师发布包的布局读取
+> `demo_data/data.csv` 与 `openclip_teacher/runs/current/demo_reference.npz`；这两处在学生仓库里并不存在，
+> 因此本仓库不需要、也无法运行它。
+
 # Retrieval demo data
 
 Five text-to-image and five image-to-text cases share ten local images and their caption+headline text. The cases are curated fine-tuned-model successes, not a full-dataset accuracy estimate. `test.py` calculates its own NumPy embeddings after the exercises are completed; `reference.npz` is an independent teacher FP32 reference.

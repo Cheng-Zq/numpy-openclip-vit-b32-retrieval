@@ -12,3 +12,7 @@ __pycache__/
 # 运行输出
 results/
 *.log
+
+# 复验临时目录
+_ver_tmp/
+report/preview/
