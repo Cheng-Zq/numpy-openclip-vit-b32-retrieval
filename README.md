@@ -78,7 +78,7 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 2. **数值稳定**：注意力 softmax 与交叉熵都先减去每行最大值，避免 `exp` 溢出；`LayerNorm` 使用 `1e-5`，L2 归一化把长度钳到 `1e-12`，防止除零。
 3. **因果掩码**：文本塔在 `scores[:, :, q, q+1:]` 上写 `-1e9`，保证位置 `i` 只能看到 `0..i`。真实 checkpoint 没有 padding-key mask，EOT 之前的填充位由因果掩码自然屏蔽，因此 EOT 行与填充长度无关。
 4. **EOT 池化**：用 `(row == 49407).argmax()` 取每行的首个 EOT 位置，再做索引和 `np.stack`，而不是假设固定第 77 位，这样用户文本里出现 `<|endoftext|>` 也能正确处理。
-5. **纯 NumPy 的代价**：GELU 用 `math.erf` 逐元素循环（保持与真实权重一致），是单张图像 0.35 s 推理时间的主要来源之一。
+5. **纯 NumPy 的代价**：GELU 用 `math.erf` 逐元素循环（保持与真实权重一致），是单张图像 0.32 s 推理时间的主要来源之一。
 
 ## 实测数据（本机，AMD/Intel CPU，NumPy 2.5.5，float32，OpenBLAS 4 线程）
 
