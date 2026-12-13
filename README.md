@@ -88,12 +88,21 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 | 理论计算量 | 8.86 GFLOP / 图，6.00 GFLOP / 文本（乘加计 2） |
 | 单图编码 | 0.322 s（5 次中位数） |
 | 单条文本编码 | 0.288 s（5 次中位数） |
-| 10 图连续编码（逐张调用） | 3.06 s（10 次累加，3 次取中位数） |
-| 10 文本连续编码（逐条调用） | 2.96 s（10 次累加，含分词） |
+| 10 图连续编码（逐张调用） | 3.06 s（10 张逐张调用累加，3 次取中位数） |
+| 10 文本连续编码（逐条调用） | 2.96 s（10 条逐条调用累加，含分词） |
 | 与教师参考最大误差 | 图像 4.3e-7，文本 2.5e-7，token 完全一致 |
 | 相似度 | 对角均值 0.7822，非对角均值 0.5475，两者相差 0.2347；逐样本判别间隔（正确对减最强干扰项）平均 0.165，最小 0.096 |
 | 双向 Top-1 | 10/10 与 10/10（10 条精选样例，非数据集准确率） |
 | 对称 InfoNCE 损失 | 1.29e-5（`exp(logit_scale)=100`，温度 0.01） |
+
+## 重新生成报告 PDF
+
+`report/report.html` 是排版源（A4、1 英寸页边距、页码已由打印后处理加在正文页脚），改动后可重新打印：
+
+```bash
+"C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --no-pdf-header-footer \
+  --print-to-pdf="report/main.pdf" "file:///C:/Users/John/Desktop/Python_Final_Project/report/report.html"
+```
 
 ## 数据与许可
 

@@ -98,8 +98,10 @@ class MultiHeadAttention:
         attended = attended.reshape(batch, length, width)
 
         # Step 14: Apply the output linear projection; [B,L,D]. [TODO-03]
-        attended = attended.reshape(batch * length, width) @ self.out_weight.T + self.out_bias
+        attended = (attended.reshape(batch * length, width) @ self.out_weight.T
+                    + self.out_bias)
         return attended.reshape(batch, length, width)
+
 
 class GELU:
     def __call__(self, x):
@@ -156,6 +158,7 @@ class TransformerBlock:
 
         # Step 8: Add the MLP output to x (second residual); [B,L,D]. [TODO-04]
         return x + hidden
+
 
 class ImageEncoder:
     def __init__(self, weights):

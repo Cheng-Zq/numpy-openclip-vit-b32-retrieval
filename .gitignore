@@ -12,10 +12,3 @@ __pycache__/
 # 运行输出
 results/
 *.log
-
-# LaTeX 中间文件
-report/*.aux
-report/*.log
-report/*.out
-report/*.toc
-report/*.synctex.gz

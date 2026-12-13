@@ -58,7 +58,7 @@
   }
   ul, ol { margin: 2pt 0 6pt; padding-left: 22pt; }
   li { margin-bottom: 2pt; }
-  .refs p { text-indent: -22pt; padding-left: 22pt; font-size: 10.6pt; margin-bottom: 4pt; }
+  .refs p { text-indent: -22pt; padding-left: 22pt; font-size: 10.6pt; margin-bottom: 4pt; text-align: left; }
   .grading { page-break-before: always; page-break-inside: avoid; border: 1.2pt solid #000;
     padding: 7mm; margin-top: 2mm; }
   .grading h3 { font-family: "SimHei", sans-serif; font-size: 12pt; margin: 0; }
@@ -107,15 +107,15 @@
 
 <p>ViT-B-32 是 CLIP 系列里规模较小的一档双塔结构<sup>[1,2]</sup>。视觉塔把 224×224 的图片切成 7×7 个 32×32 的块，每块当作一个「词」，加上一个可学习的分类标记（CLS）后送入 12 层 Transformer，宽度 768、12 个注意力头；文本塔把标题与摘要分词成最多 77 个 token，送入另一个 12 层 Transformer，宽度 512、8 个注意力头。两塔最后各自线性投影到同一个 512 维空间并做 L2 归一化，于是「图文是否匹配」就退化成两个单位向量的内积，也就是余弦相似度。</p>
 
-<p>数据来自 N24News<sup>[3]</sup>：从《纽约时报》抓取的 20,000 条新闻图文对，每条包含一张配图、一句图注（caption）和一条标题（headline），覆盖艺术、饮食、体育、科技等 20 余个栏目。课程提供的权重是在这 20,000 条数据上、以 OpenCLIP 实现<sup>[4]</sup>继续微调得到的（训练脚本在教师项目中）。微调的意义在于：原始 CLIP 用约 4 亿对网络图文做对比学习，对齐的是通用语义；在这个规模小得多的新闻子集上再训练若干轮，可以让「新闻配图 ↔ 新闻标题」这种特定搭配关系被拉得更近，检索时对角相似度明显高于非对角。</p>
+<p>数据来自 N24News<sup>[3]</sup>：从《纽约时报》抓取的 20,000 条新闻图文对，每条包含一张配图、一句图注（caption）和一条标题（headline），覆盖 24 个版块（section），并归入艺术文化、饮食、健康、体育等 8 类主题（topic）。课程提供的权重是在这 20,000 条数据上、以 OpenCLIP 实现<sup>[4]</sup>继续微调得到的（训练脚本在教师项目中）。微调的意义在于：原始 CLIP 用约 4 亿对网络图文做对比学习，对齐的是通用语义；在这个规模小得多的新闻子集上再训练若干轮，可以让「新闻配图 ↔ 新闻标题」这种特定搭配关系被拉得更近，检索时对角相似度明显高于非对角。</p>
 
 <h2>2.2　双塔结构与对比目标</h2>
 
 <p>图 1 给出本次实现的完整流水线。左右两列分别是视觉塔与文本塔，右侧小标签对应该环节涉及的练习点。两塔在底部汇合到同一个 512 维嵌入空间，再计算相似度矩阵并排序。</p>
 
 <div class="keep">
-  <img src="figs/fig_pipeline.png" style="width:96%">
-  <div class="cap"><b>图 1</b>　本次实现的推理流水线。每个方框内的形状为单样本（batch=1）时的张量形状，标注 TODO 的环节为需要补全的部分。</div>
+  <img src="figs/fig_pipeline.png" style="width:100%">
+  <div class="cap"><b>图 1</b>　本次实现的推理流水线。方框中标注的是各阶段输出的张量形状（单样本，batch=1），带 TODO 标记的环节为需要补全的部分。</div>
 </div>
 
 <p>训练阶段使用的目标函数是对称 InfoNCE。设一个批次有 <span class="var">B</span> 条图文对，图像矩阵 <span class="var">I</span>∈ℝ<sup><span class="var">B</span>×512</sup>、文本矩阵 <span class="var">T</span>∈ℝ<sup><span class="var">B</span>×512</sup> 均已做过 L2 归一化，则</p>
@@ -151,7 +151,7 @@
 
 <p>ViT 的「分块」在 PyTorch 里是一次 kernel=32、stride=32、无偏置的卷积，在 NumPy 里则等价于「先把像素重排成 49 个长度为 3072 的向量，再乘一个 [768, 3072] 的矩阵」。关键在重排顺序：直接 reshape 成 [B,49,3072] 是错的，因为行主序展开时把通道与像素混在了一起，块内像素会串行错位，而 patch 投影的权重是按「通道优先、再行、再列」的卷积顺序重排的，顺序一错结果就整体偏移。正确做法是先拆成 [B,3,7,32,7,32]（通道、块行、块内行、块列、块内列），再用 transpose(0,2,4,1,3,5) 把块行、块列提到像素之前，最后展平。</p>
 
-<p>得到 49 个 patch 向量后，插入一个在 50 个位置间共享的 CLS 向量，并与可学习的位置编码 <span class="var">visual.positional_embedding</span>（[50, 768]）相加。位置编码的作用是补回「图片被切碎后丢失的空间次序」：没有它，模型看到的只是 49 个无序的块，块与块的相对位置无从区分。</p>
+<p>得到 49 个 patch 向量后，在序列首位插入一个 CLS 向量（可学习参数，批次内共享、与位置无关），并与可学习的位置编码 <span class="var">visual.positional_embedding</span>（[50, 768]）相加。位置编码的作用是补回「图片被切碎后丢失的空间次序」：没有它，模型看到的只是 49 个无序的块，块与块的相对位置无从区分。</p>
 
 <h2>3.2　多头注意力（TODO-02、TODO-03）</h2>
 
@@ -224,9 +224,9 @@ attended = weights @ v                                           # [B,H,L,64]</p
 </div>
 
 <table class="rule compact">
-  <thead><tr><th style="width:11%">编号</th><th style="width:13%">方向</th><th class="l">Top-1 命中的标题</th><th style="width:13%">栏目</th><th style="width:12%">间隔</th></tr></thead>
+  <thead><tr><th style="width:11%">编号</th><th style="width:13%">方向</th><th class="l">Top-1 命中的标题</th><th style="width:13%">主题（topic）</th><th style="width:12%">间隔</th></tr></thead>
   <tbody>
-    <tr><td>T2I-01</td><td>文→图</td><td class="l">For Naomi Watts, Art Is Like a Tattoo</td><td>arts_culture</td><td>0.1166</td></tr>
+    <tr><td>T2I-01</td><td>文→图</td><td class="l">For Naomi Watts, Art Is Like a Tattoo…</td><td>arts_culture</td><td>0.1166</td></tr>
     <tr><td>T2I-02</td><td>文→图</td><td class="l">Celebrating America, Scoop by Frosty Scoop</td><td>food</td><td>0.1868</td></tr>
     <tr><td>T2I-03</td><td>文→图</td><td class="l">Was Mary Todd Lincoln Driven “Mad”…</td><td>health_science</td><td>0.1966</td></tr>
     <tr><td>T2I-04</td><td>文→图</td><td class="l">Millennial Moms-to-Be Don't Hide the Bump</td><td>homes_lifestyle</td><td>0.1062</td></tr>
