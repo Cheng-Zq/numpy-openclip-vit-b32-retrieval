@@ -1,6 +1,8 @@
 import math
 import numpy as np
 
+PATCH_SIZE = 32
+
 
 class LayerNorm:
     def __init__(self, weight, bias):
@@ -172,14 +174,14 @@ class ImageEncoder:
         """TODO-01: Split [B,3,224,224] into forty-nine 32x32 patches; [B,49,3072]."""
         # Step 1: Separate patch-grid axes from pixels; [B,3,7,32,7,32]. [TODO-01]
         batch, channels, height, width = images.shape
-        grid_h, grid_w = height // 32, width // 32
-        patches = images.reshape(batch, channels, grid_h, 32, grid_w, 32)
+        grid_h, grid_w = height // PATCH_SIZE, width // PATCH_SIZE
+        patches = images.reshape(batch, channels, grid_h, PATCH_SIZE, grid_w, PATCH_SIZE)
 
         # Step 2: Put patch rows/columns before patch pixels; [B,7,7,3,32,32]. [TODO-01]
         patches = patches.transpose(0, 2, 4, 1, 3, 5)
 
         # Step 3: Flatten in row-major patch order; 49 patches, 3*32*32=3072 pixels. [TODO-01]
-        return patches.reshape(batch, grid_h * grid_w, channels * 32 * 32)
+        return patches.reshape(batch, grid_h * grid_w, channels * PATCH_SIZE * PATCH_SIZE)
 
     def embed(self, images):
         """TODO-05: Build visual tokens and add learned positions; [B,50,768]."""

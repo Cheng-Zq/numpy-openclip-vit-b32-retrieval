@@ -1,5 +1,7 @@
 # NumPy OpenCLIP ViT-B-32：图像–文本双向检索
 
+> 仓库地址：https://github.com/Cheng-Zq/numpy-openclip-vit-b32-retrieval
+
 用**纯 NumPy**（不依赖 PyTorch / `open_clip` / SciPy）复现微调后 OpenCLIP ViT-B-32 的前向推理，实现「以文搜图」与「以图搜文」两个方向的检索。全部矩阵乘法、注意力、层归一化、GELU、池化与损失函数均由本仓库自行实现，权重直接读取 `openclip.npz` 中的 151,277,313 个 float32 参数。
 
 - 模型：ViT-B-32 双塔。视觉塔 12 层 / 宽 768 / 12 头；文本塔 12 层 / 宽 512 / 8 头；共享 512 维嵌入空间
@@ -18,9 +20,9 @@
 ├── preprocess_image.py  # 最短边 BICUBIC 缩放 + 中心裁剪 + CHW 归一化（题目提供）
 ├── preprocess_text.py   # 原始 49,408 词表 byte-level BPE、SOT/EOT、填充（题目提供）
 ├── test.py              # 参考数值校验与交互式检索（题目提供）
-├── data.csv             # N24News 源数据 20,000 条元信息
+├── data.csv             # N24News 源数据 20,000 条元信息（24 MB，未提交，见"数据与许可"）
 ├── demo_data/           # 10 张演示图 + 标题摘要 + 独立参考特征
-└── report/              # 实验报告 PDF 与 LaTeX 源码
+└── report/              # 实验报告 PDF、可打印 HTML 源与插图
 ```
 
 ## 运行
@@ -43,6 +45,10 @@ PASS: symmetric CLIP loss = 1.2921942248535493e-05
 T2I-01 … I2T-05 PASS
 Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 ```
+
+补充说明：`--full-gallery`（检索 `data.csv` 对应的 20,000 条候选）依赖教师侧才有的
+`datasets/sources.csv`、`datasets/raw/images` 和 `openclip_teacher/runs/current/gallery.npz`，
+本仓库不包含这些文件，因此在克隆下来的目录里只能运行 `--check` 与 `demo_data` 的 10 条图库。
 
 ## 需要补全的 9 个练习点
 
