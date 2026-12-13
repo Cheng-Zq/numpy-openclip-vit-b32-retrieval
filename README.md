@@ -1,0 +1,88 @@
+# NumPy OpenCLIP ViT-B-32：图像–文本双向检索
+
+用**纯 NumPy**（不依赖 PyTorch / `open_clip` / SciPy）复现微调后 OpenCLIP ViT-B-32 的前向推理，实现「以文搜图」与「以图搜文」两个方向的检索。全部矩阵乘法、注意力、层归一化、GELU、池化与损失函数均由本仓库自行实现，权重直接读取 `openclip.npz` 中的 151,277,313 个 float32 参数。
+
+- 模型：ViT-B-32 双塔。视觉塔 12 层 / 宽 768 / 12 头；文本塔 12 层 / 宽 512 / 8 头；共享 512 维嵌入空间
+- 任务：给定任意文字返回最匹配的图片路径；给定任意图片返回最匹配的标题与摘要
+- 结果：与教师 FP32 参考实现的最大绝对误差 **4.3×10⁻⁷**（视觉）/ **2.5×10⁻⁷**（文本），10 条精选样例双向 Top-1 **10/10**
+- 实验报告：`report/main.pdf`（11 页：封面 + 9 页正文 + 批阅页）
+
+## 目录结构
+
+```
+.
+├── clip.py              # 权重加载、余弦相似度（TODO-08）、对称 InfoNCE 损失（TODO-09）、排序
+├── image_encoder.py     # LayerNorm、多头注意力（TODO-02/03）、Transformer 块（TODO-04）、
+│                        # 分块（TODO-01）、图像编码（TODO-05/06）
+├── text_encoder.py      # 词嵌入 + 位置编码、因果注意力、EOT 池化（TODO-07）
+├── preprocess_image.py  # 最短边 BICUBIC 缩放 + 中心裁剪 + CHW 归一化（题目提供）
+├── preprocess_text.py   # 原始 49,408 词表 byte-level BPE、SOT/EOT、填充（题目提供）
+├── test.py              # 参考数值校验与交互式检索（题目提供）
+├── data.csv             # N24News 源数据 20,000 条元信息
+├── demo_data/           # 10 张演示图 + 标题摘要 + 独立参考特征
+└── report/              # 实验报告 PDF 与 LaTeX 源码
+```
+
+## 运行
+
+```bash
+pip install numpy pillow          # 仅两个依赖
+
+python test.py --check            # 参考特征校验 + 5 文→图 / 5 图→文
+python test.py --text "a person riding a bicycle"
+python test.py --image "C:/path/to/photo.jpg"
+python test.py --interactive      # 连续交互，输入 q 退出
+python test.py --text "a basketball player" --output results
+```
+
+`--check` 的输出应包含：
+
+```
+PASS: image/text embeddings agree with teacher FP32 reference
+PASS: symmetric CLIP loss = 1.2921942248535493e-05
+T2I-01 … I2T-05 PASS
+Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
+```
+
+## 需要补全的 9 个练习点
+
+| 练习 | 位置 | 行数 | 关键点 |
+| --- | --- | --- | --- |
+| TODO-01 | `ImageEncoder.patchify` | 3 | `[B,3,224,224] → [B,3,7,32,7,32] → [B,7,7,3,32,32] → [B,49,3072]` |
+| TODO-02 | `MultiHeadAttention.split_heads` | 2 | `[B,L,D] → [B,L,H,64] → [B,H,L,64]` |
+| TODO-03 | `MultiHeadAttention.__call__` | 16 | QKV 投影（`weight.T`）、`√64` 缩放、行最大值平移的 softmax、多头合并 |
+| TODO-04 | `TransformerBlock.__call__` | 8 | Pre-LN：`x + Attn(LN(x))`，`x + MLP(LN(x))` |
+| TODO-05 | `ImageEncoder.embed` | 3 | patch 投影（无偏置）、拼 CLS、加位置编码 |
+| TODO-06 | `ImageEncoder.__call__` | 10 | 12 层全可见注意力、CLS 池化、`visual.proj`（不转置）、L2 归一化 |
+| TODO-07 | `TextEncoder.__call__` | 13 | 12 层因果注意力、首个 EOT(49407) 池化、`text_projection`（不转置） |
+| TODO-08 | `CLIP.similarity` | 1 | `images @ texts.T` → `[N,M]` |
+| TODO-09 | `CLIP.contrastive_loss` | 10 | 两个方向的交叉熵取平均，`log Σexp(x−max) − (x_ii−max)` |
+
+实现约束：只用 `np.array/reshape/transpose/tile/concatenate/stack`、`mean/sum/max`、`sqrt/exp`、矩阵乘法、索引与基本 Python 循环；`math.log`、`math.erf` 为标准库函数。
+
+## 实现要点
+
+1. **权重方向**：原始 checkpoint 的线性层权重为 `[out,in]`，因此一律 `x @ W.T + b`；只有 `visual.proj` 与 `text_projection` 是 `[in,out]`，**不转置**。
+2. **数值稳定**：注意力 softmax 与交叉熵都先减去每行最大值，避免 `exp` 溢出；`LayerNorm` 使用 `1e-5`，L2 归一化把长度钳到 `1e-12`，防止除零。
+3. **因果掩码**：文本塔在 `scores[:, :, q, q+1:]` 上写 `-1e9`，保证位置 `i` 只能看到 `0..i`。真实 checkpoint 没有 padding-key mask，EOT 之前的填充位由因果掩码自然屏蔽，因此 EOT 行与填充长度无关。
+4. **EOT 池化**：用 `(row == 49407).argmax()` 取每行的首个 EOT 位置，再做索引和 `np.stack`，而不是假设固定第 77 位，这样用户文本里出现 `<|endoftext|>` 也能正确处理。
+5. **纯 NumPy 的代价**：GELU 用 `math.erf` 逐元素循环（保持与真实权重一致），是单张图像 0.35 s 推理时间的主要来源之一。
+
+## 实测数据（本机，AMD/Intel CPU，NumPy 2.5.5，float32，OpenBLAS 4 线程）
+
+| 指标 | 数值 |
+| --- | --- |
+| 参数量 | 151,277,313（视觉塔 87.85 M，文本塔 63.43 M，温度 1） |
+| 理论计算量 | 8.86 GFLOP / 图，6.00 GFLOP / 文本（乘加计 2） |
+| 单图编码 | 0.350 s（3 次中位数 0.325 / 0.350 / 0.364） |
+| 单条文本编码 | 0.302 s（0.299 / 0.302 / 0.315） |
+| 10 图批编码 | 4.51 s（3 次中位数） |
+| 10 文本批编码 | 4.39 s（3 次中位数） |
+| 与教师参考最大误差 | 图像 4.3e-7，文本 2.5e-7，token 完全一致 |
+| 相似度 | 对角均值 0.7822，非对角均值 0.5475，平均间隔 0.2347 |
+| 双向 Top-1 | 10/10 与 10/10（10 条精选样例，非数据集准确率） |
+| 对称 InfoNCE 损失 | 1.29e-5（`exp(logit_scale)=100`，温度 0.01） |
+
+## 数据与许可
+
+`demo_data` 中的图片与文本来自 N24News（The New York Times 新闻图文对）子集，仅用于课程实验；`data.csv` 保留 20,000 条源记录与原始链接。`openclip.npz` 体积 613 MB，超过 GitHub 单文件限制，未随仓库提交；按课程要求从畅课平台获取后放在本目录即可运行。

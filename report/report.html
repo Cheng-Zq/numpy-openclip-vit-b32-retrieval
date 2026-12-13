@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>深圳大学实验报告 — NumPy OpenCLIP ViT-B-32</title>
+<style>
+  @page { size: A4; margin: 24mm 25mm 22mm 25mm; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Times New Roman", "SimSun", serif;
+    font-size: 11.8pt; line-height: 1.62; color: #000;
+    text-align: justify; margin: 0;
+  }
+  p { margin: 0 0 5pt; text-indent: 2em; }
+  p.noindent { text-indent: 0; }
+  h1 {
+    font-family: "Times New Roman", "SimHei", serif;
+    font-size: 13.5pt; font-weight: bold; margin: 16pt 0 7pt; text-indent: 0;
+    page-break-after: avoid;
+  }
+  h2 {
+    font-family: "Times New Roman", "SimHei", serif;
+    font-size: 11.8pt; font-weight: bold; margin: 11pt 0 4pt; text-indent: 0;
+    page-break-after: avoid;
+  }
+  .cover { page-break-after: always; }
+  .cover .title {
+    text-align: center; font-family: "SimHei", sans-serif; font-weight: bold;
+    font-size: 26pt; letter-spacing: 3pt; margin-top: 34mm;
+  }
+  .cover .rows { margin-top: 22mm; font-size: 13.5pt; }
+  .cover .row { display: flex; align-items: flex-end; margin-bottom: 10.5mm; }
+  .cover .label { font-family: "SimHei", sans-serif; font-weight: bold; width: 40mm;
+    letter-spacing: 0.06em; white-space: nowrap; }
+  .cover .field { flex: 1; text-align: center; border-bottom: 1.1pt solid #000; padding-bottom: 1.5mm; }
+  .cover .two { display: flex; align-items: flex-end; }
+  .cover .foot { margin-top: 16mm; text-align: center;
+    font-family: "SimHei", sans-serif; font-weight: bold; font-size: 14pt; }
+  .eq { text-align: center; margin: 8pt 0 9pt; font-size: 11.6pt; text-indent: 0; }
+  .eq i, .var { font-style: italic; }
+  table { border-collapse: collapse; page-break-inside: avoid; width: 100%; font-size: 10.2pt; margin: 4pt 0 6pt;
+    font-family: "Times New Roman", "SimSun", serif; }
+  table.rule { border-top: 1.3pt solid #000; border-bottom: 1.3pt solid #000; }
+  table.rule thead th { border-bottom: 0.7pt solid #000; }
+  th, td { padding: 3.2pt 5pt; text-align: center; vertical-align: middle; }
+  td.l, th.l { text-align: left; }
+  .cap { text-align: center; font-size: 10.2pt; margin: 2pt 0 10pt; text-indent: 0;
+    page-break-before: avoid; page-break-after: avoid; }
+  .cap b { font-family: "SimHei", sans-serif; font-weight: normal; }
+  figure { margin: 10pt 0 4pt; text-align: center; page-break-inside: avoid; }
+  figure img { max-width: 100%; }
+  pre.code {
+    font-family: Consolas, "Courier New", monospace; font-size: 9.2pt; line-height: 1.38;
+    background: #f7f7f7; border-left: 2.2pt solid #999; padding: 6pt 9pt; margin: 6pt 0 8pt;
+    white-space: pre-wrap; text-indent: 0; page-break-inside: avoid;
+  }
+  ul, ol { margin: 2pt 0 6pt; padding-left: 22pt; }
+  li { margin-bottom: 2pt; }
+  .refs p { text-indent: -22pt; padding-left: 22pt; font-size: 10.6pt; margin-bottom: 4pt; }
+  .grading { page-break-before: always; page-break-inside: avoid; border: 1.2pt solid #000;
+    padding: 7mm; margin-top: 2mm; }
+  .grading h3 { font-family: "SimHei", sans-serif; font-size: 12pt; margin: 0; }
+  .grading .gap { height: 78mm; }
+  .grading .gap2 { height: 34mm; }
+  .grading .sign { text-align: right; font-size: 11.5pt; line-height: 2.2; }
+  .grading .note { margin-top: 10mm; font-size: 9pt; line-height: 1.55; }
+  .small { font-size: 10.2pt; }
+  b, strong { font-weight: bold; }
+</style>
+</head>
+<body>
+
+<!-- ================= 封面 ================= -->
+<div class="cover">
+  <div class="title">深 圳 大 学 实 验 报 告</div>
+  <div class="rows">
+    <div class="row"><div class="label">课　程　名　称</div><div class="field">Python 程序设计</div></div>
+    <div class="row"><div class="label">项　目　名　称</div><div class="field" style="font-size:11pt">基于 NumPy 的 OpenCLIP ViT-B-32 图像–文本双向检索</div></div>
+    <div class="row"><div class="label">学　　　　　院</div><div class="field">人工智能学院</div></div>
+    <div class="row"><div class="label">专　　　　　业</div><div class="field">&nbsp;</div></div>
+    <div class="row"><div class="label">指　导　教　师</div><div class="field">舒　婷</div></div>
+    <div class="row"><div class="label">报　告　人</div>
+      <div class="field" style="max-width:44mm">程宗庆</div>
+      <div class="label" style="width:16mm;margin-left:10mm">学　号</div>
+      <div class="field" style="max-width:52mm">2025681104</div>
+    </div>
+    <div class="row"><div class="label">实　验　时　间</div><div class="field">2026.10.21 — 2026.12.30</div></div>
+    <div class="row"><div class="label">提　交　时　间</div><div class="field">2026.12.13</div></div>
+  </div>
+  <div class="foot">教务处制</div>
+</div>
+
+<!-- ================= 正文 ================= -->
+<h1>1　Objectives（实验目的）</h1>
+
+<p>本项目要求在不使用任何深度学习框架的前提下，仅用 NumPy 复现一个已经在新闻图文数据上微调过的 OpenCLIP ViT-B-32 模型，并据此完成「以文字搜图片」和「以图片搜文字」两个方向的检索。课程给出的代码框架保留了预处理、层归一化、GELU、词嵌入、权重加载、排序与测试脚手架，把 9 个关键环节拆成 45 个空白步骤（TODO-01 至 TODO-09），需要自行补全。</p>
+
+<p>具体目标可归纳为三条。第一是<b>数值正确</b>：编码结果必须与教师提供的 float32 参考实现一致（检查脚本给出的容差是 <span class="var">rtol</span>=5×10<sup>-4</sup>、<span class="var">atol</span>=5×10<sup>-5</sup>），并且 5 条文→图、5 条图→文的样例全部命中正确目标。第二是<b>结构可解释</b>：能说清前向过程中每一个中间张量的形状与含义，理解多头注意力、残差连接、层归一化、因果掩码、池化各自解决什么问题，而不是把公式抄对就算完成。第三是<b>可用</b>：给出命令行交互，输入任意一句话或任意一张本地图片，都能直接返回最匹配的检索结果。</p>
+
+<p>需要说明边界：本项目只做前向推理与对称对比损失的计算，不涉及训练；模型权重由课程以单个 <span class="var">openclip.npz</span>（613 MB，151,277,313 个 float32 参数）的形式提供，因此工作的重点是「把已有的权重按正确的张量运算算对」，而不是「训练一个 CLIP」。</p>
+
+<h1>2　Overview（总体方案）</h1>
+
+<h2>2.1　模型与数据</h2>
+
+<p>ViT-B-32 是 CLIP 系列里规模较小的一档双塔结构。视觉塔把 224×224 的图片切成 7×7 个 32×32 的块，每块当作一个「词」，加上一个可学习的分类标记（CLS）后送入 12 层 Transformer，宽度 768、12 个注意力头；文本塔把标题与摘要分词成最多 77 个 token，送入另一个 12 层 Transformer，宽度 512、8 个注意力头。两塔最后各自线性投影到同一个 512 维空间并做 L2 归一化，于是「图文是否匹配」就退化成两个单位向量的内积，也就是余弦相似度。</p>
+
+<p>数据来自 N24News：从《纽约时报》抓取的 20,000 条新闻图文对，每条包含一张配图、一句图注（caption）和一条标题（headline），覆盖艺术、饮食、体育、科技等 20 余个栏目。课程提供的权重是在这 20,000 条数据上继续微调得到的（训练脚本在教师项目中）。微调的意义在于：原始 CLIP 用约 4 亿对网络图文做对比学习，对齐的是通用语义；在这个规模小得多的新闻子集上再训练若干轮，可以让「新闻配图 ↔ 新闻标题」这种特定搭配关系被拉得更近，检索时对角相似度明显高于非对角。</p>
+
+<h2>2.2　双塔结构与对比目标</h2>
+
+<p>图 1 给出本次实现的完整流水线。左右两列分别是视觉塔与文本塔，右侧小标签对应该环节涉及的练习点。两塔在底部汇合到同一个 512 维嵌入空间，再计算相似度矩阵并排序。</p>
+
+<figure>
+  <img src="figs/fig_pipeline.png" style="width:99%">
+  <div class="cap"><b>图 1</b>　本次实现的推理流水线。每个方框内的形状为单样本（batch=1）时的张量形状，标注 TODO 的环节为需要补全的部分。</div>
+</figure>
+
+<p>训练阶段使用的目标函数是对称 InfoNCE。设一个批次有 <span class="var">B</span> 条图文对，图像矩阵 <span class="var">I</span>∈ℝ<sup><span class="var">B</span>×512</sup>、文本矩阵 <span class="var">T</span>∈ℝ<sup><span class="var">B</span>×512</sup> 均已做过 L2 归一化，则</p>
+
+<div class="eq"><span class="var">S</span> = <span class="var">I T</span><sup>⊤</sup>,　<span class="var">S<sub>ij</sub></span> = cos(<span class="var">i<sub>i</sub></span>, <span class="var">t<sub>j</sub></span>),　<span class="var">z<sub>ij</sub></span> = 100 · <span class="var">S<sub>ij</sub></span></div>
+
+<p>其中 100 来自可学习参数 <span class="var">logit_scale</span>=4.60517，即温度 <span class="var">τ</span>=0.01。温度是「锐度旋钮」：温度越低，softmax 越接近硬性取最大，模型对相似度的细微差别越敏感。该权重取 0.01 说明微调后的模型非常自信。损失对两个方向各做一次行方向的交叉熵（行 <span class="var">i</span> 的正确候选是列 <span class="var">i</span>），再取平均：</p>
+
+<div class="eq"><span class="var">L</span> = ½ [ (1/<span class="var">B</span>) Σ<sub><span class="var">i</span></sub> ( log Σ<sub><span class="var">j</span></sub> exp(<span class="var">z<sub>ij</sub></span> − <span class="var">m<sub>i</sub></span>) − (<span class="var">z<sub>ii</sub></span> − <span class="var">m<sub>i</sub></span>) )<sub>文→图</sub> + (同式，转置)<sub>图→文</sub> ]</div>
+
+<p class="noindent small">式中 <span class="var">m<sub>i</sub></span>=max<sub><span class="var">j</span></sub> <span class="var">z<sub>ij</sub></span> 是为防止 exp 上溢而减去的行最大值，它在减法两侧同时出现，不改变损失的数学值。</p>
+
+<h2>2.3　张量形状流水线</h2>
+
+<p>实践中绝大多数错误都不是公式写错，而是轴选错或权重方向反了，而这类错误不会抛异常，只会让数值「看起来差不多」。因此实现的第一步是把每步形状固定下来（表 1），每写一行就用断言或打印核对一次。</p>
+
+<table class="rule">
+  <thead><tr><th class="l">阶段</th><th class="l">视觉塔</th><th class="l">文本塔</th></tr></thead>
+  <tbody>
+    <tr><td class="l">输入</td><td class="l">[B, 3, 224, 224] 归一化像素</td><td class="l">[B, 77] int64 token</td></tr>
+    <tr><td class="l">分块 / 嵌入</td><td class="l">[B, 49, 3072] → [B, 49, 768]</td><td class="l">[B, 77] → [B, 77, 512]</td></tr>
+    <tr><td class="l">加 CLS 与位置</td><td class="l">[B, 50, 768]</td><td class="l">[B, 77, 512]</td></tr>
+    <tr><td class="l">12 层 Transformer</td><td class="l">[B, 50, 768]，12 头，MLP 3072</td><td class="l">[B, 77, 512]，8 头，MLP 2048</td></tr>
+    <tr><td class="l">池化</td><td class="l">CLS → [B, 768]</td><td class="l">首个 EOT → [B, 512]</td></tr>
+    <tr><td class="l">投影 + L2</td><td class="l">[B, 512]（768→512）</td><td class="l">[B, 512]（512→512）</td></tr>
+  </tbody>
+</table>
+<div class="cap"><b>表 1</b>　前向过程的张量形状。注意力内部为 [B, H, L, 64]，其中 head_dim=64 在视觉塔与文本塔中相同。</div>
+
+<h1>3　Implementations（实现细节）</h1>
+
+<h2>3.1　分块与位置编码（TODO-01、TODO-05）</h2>
+
+<p>ViT 的「分块」在 PyTorch 里是一次 kernel=32、stride=32、无偏置的卷积，在 NumPy 里则等价于「先把像素重排成 49 个长度为 3072 的向量，再乘一个 [768, 3072] 的矩阵」。关键在重排顺序：直接 reshape 成 [B,49,3072] 是错的，因为行主序展开时把通道与像素混在了一起，块内像素会串行错位，而 patch 投影的权重是按「通道优先、再行、再列」的卷积顺序重排的，顺序一错结果就整体偏移。正确做法是先拆成 [B,3,7,32,7,32]（通道、块行、块内行、块列、块内列），再用 transpose(0,2,4,1,3,5) 把块行、块列提到像素之前，最后展平。</p>
+
+<p>得到 49 个 patch 向量后，插入一个在 50 个位置间共享的 CLS 向量，并与可学习的位置编码 <span class="var">visual.positional_embedding</span>（[50, 768]）相加。位置编码的作用是补回「图片被切碎后丢失的空间次序」：没有它，模型看到的只是 49 个无序的块，块与块的相对位置无从区分。</p>
+
+<h2>3.2　多头注意力（TODO-02、TODO-03）</h2>
+
+<p>注意力的计算可以概括为「投影出 Q、K、V，按头切开，缩放点积求权重，加权求和，拼回，再投影一次」。</p>
+
+<p class="noindent" style="text-indent:0">切头用 reshape + transpose 完成：[B,L,D] → [B,L,H,64] → [B,H,L,64]，这样每次矩阵乘都只涉及 64 维，H 个头互不干扰。缩放因子取 √64 而不是 64：点积的方差随维度线性增长，除以 √<span class="var">d<sub>k</sub></span> 才能把方差拉回 1 附近，否则 softmax 会饱和成近似的 one-hot，梯度消失。</p>
+
+<p class="noindent" style="text-indent:0;margin-bottom:2pt">对应的核心代码（节选）：</p>
+
+<pre class="code">scores = q @ k.transpose(0, 1, 3, 2) / math.sqrt(self.head_dim)   # [B,H,L,L]
+if causal:                                                       # 文本塔：因果掩码
+    for query in range(length):
+        scores[:, :, query, query + 1:] = -1e9                   # 只能看到 0..query
+row_max = scores.max(axis=-1, keepdims=True)                     # 行最大，防上溢
+weights = np.exp(scores - row_max)
+weights = weights / weights.sum(axis=-1, keepdims=True)          # 行方向归一化
+attended = weights @ v                                           # [B,H,L,64]</pre>
+
+<p>掩码写 −10<sup>9</sup> 而不是 −∞，是一个实用选择：−∞ 参与求最大值后得到 −∞，相减会变成 NaN，一旦某一整行被完全屏蔽就整段输出失效。本模型每个位置至少能看到自己，理论上不会触发，但用有限大负数可以把这个隐患直接消掉，且 exp(−10<sup>9</sup>−<span class="var">m</span>) 在浮点下就是 0，效果与 −∞ 相同。</p>
+
+<h2>3.3　Transformer 块与残差（TODO-04）</h2>
+
+<p>每个块由两个子层构成：多头注意力和「升维—GELU—降维」的两层感知机，两者都包在残差里，并且层归一化放在子层<b>之前</b>（Pre-LN）。写成式子就是 <span class="var">x</span> ← <span class="var">x</span> + Attn(LN(<span class="var">x</span>))，<span class="var">x</span> ← <span class="var">x</span> + MLP(LN(<span class="var">x</span>))。这一点不能随意改：权重是在 Pre-LN 结构下训练出来的，如果把 LN 挪到残差之后（原始 Transformer 的 Post-LN），同样的权重会得到完全不同的输出。二者的差别可以用一句话概括——Pre-LN 让残差通路始终是一条「干净的恒等映射」，梯度不必穿过归一化层，因此深层网络更好训练，这也是现代视觉 Transformer 普遍采用它的原因。</p>
+
+<h2>3.4　视觉塔输出与归一化（TODO-06）</h2>
+
+<p>12 层之后取第 0 个位置（CLS）作为整张图的表示，经 post-LN 后再乘 <span class="var">visual.proj</span>（[768, 512]）投影到共享空间。这里有一个容易反的细节：Transformer 内部所有线性层权重都是 [out, in]，用的时候要转置；而 <span class="var">visual.proj</span> 与 <span class="var">text_projection</span> 已经是 [in, out]，<b>不能</b>转置。最后做 L2 归一化：先求平方和再开方得到行长，把小于 10<sup>-12</sup> 的长度钳到这个下界（防零向量除零），再逐行相除。归一化之后所有向量落在单位球面上，内积即余弦，检索时不必再考虑向量长度的影响。</p>
+
+<h2>3.5　文本塔与 EOT 池化（TODO-07）</h2>
+
+<p>文本输入被组织成「SOT + BPE 词元 + EOT + 填充 0」，最长 77。文本塔同样跑 12 层，但每个位置只能看到它之前的 token，即因果掩码。真实 checkpoint 并没有额外的 padding-key 掩码，这不是遗漏：因果掩码已经保证了第 <span class="var">i</span> 个位置看不到第 <span class="var">i</span> 个之后的任何 token，而 EOT 之后的填充位必然落在掩码区，永远不会进入 EOT 的 softmax，因此 EOT 的表示与填充长度无关，这一结论在测试中得到验证（同一句话在不同批次里编码结果完全一致，差值为 0）。</p>
+
+<p>池化取<b>第一个</b> EOT（token id 49407）所在位置的向量，而不是最后一个位置或对所有位置取平均。原因是 EOT 在因果结构里是「整句的汇聚点」：它能看到前面全部词元，信息最完整；而取平均会把填充位也算进去，取最后一位则会被填充污染。用 <span class="var">argmax</span> 定位而不是写死下标 76，是为了兼容用户输入中本身就含 <span class="var">&lt;|endoftext|&gt;</span> 的情况。当文本超过 77 个 token 时，编码阶段保留前 77 个并把最后一位强制改成 EOT，保证无论多长都一定存在汇聚点。</p>
+
+<h2>3.6　相似度与对称损失（TODO-08、TODO-09）</h2>
+
+<p>相似度矩阵就是一次矩阵乘：图像 [N,512] 乘文本转置 [512,M]。因为两侧都已归一化，乘积直接就是余弦相似度，落在 [−1,1]。损失函数按 2.2 节的公式实现：两个方向各做一次「减行最大值 → exp → 行求和 → 取对数 → 减去正确对的对数值」，各自对行取平均，最后两个方向再平均并返回 Python 浮点数。两处细节值得一提：一是减去行最大值后，正确对的对数值也应使用平移后的 <span class="var">z<sub>ii</sub></span>−<span class="var">m<sub>i</sub></span>，因为 exp 与 log 之间只差一个相加的常数，两侧必须一致；二是求对数用标准库 <span class="var">math.log</span> 而非 <span class="var">np.log</span>，既符合题目「只用初等 NumPy」的约束，也避免为逐元素对数再分配一个数组。</p>
+
+<h2>3.7　易错点汇总</h2>
+
+<table class="rule">
+  <thead><tr><th class="l" style="width:22%">环节</th><th class="l" style="width:40%">典型错误</th><th class="l">后果与处理</th></tr></thead>
+  <tbody>
+    <tr><td class="l">线性层</td><td class="l">忘记转置 [out,in] 权重</td><td class="l">形状可能仍能相乘（方阵），数值全错；一律 <span class="var">x@W.T+b</span></td></tr>
+    <tr><td class="l">两个投影层</td><td class="l">对 visual.proj / text_projection 也转置</td><td class="l">512×512 方阵不报错但结果错；这两个是 [in,out]</td></tr>
+    <tr><td class="l">注意力</td><td class="l">缩放用 64 或忘记缩放</td><td class="l">softmax 过饱和或过平；应为 √64=8</td></tr>
+    <tr><td class="l">softmax</td><td class="l">沿 token 轴而非候选轴归一化</td><td class="l">概率和不为 1；axis=-1</td></tr>
+    <tr><td class="l">分块</td><td class="l">直接 reshape 成 [B,49,3072]</td><td class="l">块内像素顺序错乱；需先转置再展平</td></tr>
+    <tr><td class="l">因果掩码</td><td class="l">掩未来写成掩过去</td><td class="l">EOT 表示泄漏；应为 <span class="var">[q, q+1:]</span></td></tr>
+    <tr><td class="l">归一化</td><td class="l">L2 沿错误轴求和 / 未钳下界</td><td class="l">长度不为 1 或出现 inf；axis=-1 且钳 1e−12</td></tr>
+  </tbody>
+</table>
+<div class="cap"><b>表 2</b>　实现过程中核对过的易错点。这些错误都不会抛异常，只能靠与参考实现逐位对齐来发现。</div>
+
+<h1>4　Results（实验结果）</h1>
+
+<h2>4.1　与参考实现的数值一致性</h2>
+
+<p>最有说服力的验证是把同一批输入分别喂给本实现与教师参考实现，逐元素比较。10 条演示样本的结果是：文本 token 序列完全一致（10 行逐位相同）；图像嵌入的最大绝对误差 4.3×10<sup>-7</sup>，文本嵌入 2.5×10<sup>-7</sup>；脚本给出的容差是 5×10<sup>-4</sup> 与 5×10<sup>-5</sup>，实测误差比容差小约三个数量级。这说明残差来自 float32 累加顺序（BLAS 分块与多线程归约次序不同），而不是公式或轴选错——如果任何一处算错，误差会在 10<sup>-1</sup> 量级，不可能停在 10<sup>-7</sup>。</p>
+
+<p>同一批 10 条样本上的对称 InfoNCE 损失为 1.29×10<sup>-5</sup>。这个数字很小，原因在 2.2 节已经交代：对角相似度均值 0.7822、非对角 0.5475，乘以 100 后正确对的 logit 比最强干扰项高出约 23，softmax 之后正确类的概率已接近 1，交叉熵自然趋近 0。</p>
+
+<h2>4.2　双向检索</h2>
+
+<p>10 条样本同时充当查询与候选，构造 10×10 的相似度矩阵，两个方向各取 Top-1，结果全部命中（表 3）。图 2(a) 是该矩阵的可视化，对角线整齐地被选出；图 2(b) 给出每条样本「正确对的分数 − 最强干扰项的分数」，即判别间隔，最小 0.096，最大 0.238，平均 0.167，说明正确项的优势并不依赖个别样本的偶然高分。</p>
+
+<figure>
+  <img src="figs/fig_similarity.png" style="width:99%">
+  <div class="cap"><b>图 2</b>　(a) 10×10 余弦相似度矩阵，黑框标出对角（正确配对）；(b) 每条样本的 Top-1 与 Top-2 分值差，红为文→图、蓝为图→文。</div>
+</figure>
+
+<table class="rule">
+  <thead><tr><th style="width:12%">编号</th><th style="width:13%">方向</th><th class="l">Top-1 命中的标题</th><th style="width:13%">栏目</th><th style="width:12%">间隔</th></tr></thead>
+  <tbody>
+    <tr><td>T2I-01</td><td>文→图</td><td class="l">For Naomi Watts, Art Is Like a Tattoo</td><td>arts_culture</td><td>0.1166</td></tr>
+    <tr><td>T2I-02</td><td>文→图</td><td class="l">Celebrating America, Scoop by Frosty Scoop</td><td>food</td><td>0.1868</td></tr>
+    <tr><td>T2I-03</td><td>文→图</td><td class="l">Was Mary Todd Lincoln Driven “Mad”…</td><td>health_science</td><td>0.1966</td></tr>
+    <tr><td>T2I-04</td><td>文→图</td><td class="l">Millennial Moms-to-Be Don't Hide the Bump</td><td>homes_lifestyle</td><td>0.1062</td></tr>
+    <tr><td>T2I-05</td><td>文→图</td><td class="l">Using the Airbnb Model to Protect the Environment</td><td>society_economy</td><td>0.2033</td></tr>
+    <tr><td>I2T-01</td><td>图→文</td><td class="l">The Athletic Lays Off 8 Percent of Staff</td><td>sports</td><td>0.2384</td></tr>
+    <tr><td>I2T-02</td><td>图→文</td><td class="l">Weekend Auto Calendar: Pebble, Pebble Everywhere</td><td>technology_transport</td><td>0.1829</td></tr>
+    <tr><td>I2T-03</td><td>图→文</td><td class="l">In Chengdu, Finding Peace in Parks and Heat in Cuisine</td><td>travel</td><td>0.2252</td></tr>
+    <tr><td>I2T-04</td><td>图→文</td><td class="l">Met Museum Plans Michelangelo Exhibition</td><td>arts_culture</td><td>0.1539</td></tr>
+    <tr><td>I2T-05</td><td>图→文</td><td class="l">Preserving the Past for Museum Visitors of the Future</td><td>arts_culture</td><td>0.0962</td></tr>
+  </tbody>
+</table>
+<div class="cap"><b>表 3</b>　10 条精选样例的检索结果。10 条均为 Top-1 命中；需要强调这些是课程从微调模型中挑选出的成功样例，用于验证代码正确性，不代表 20,000 条候选上的整体准确率。</div>
+
+<h2>4.3　计算性能</h2>
+
+<p>按乘加各计一次浮点运算，单张图片的理论计算量约 8.86 GFLOP（视觉塔 12 层约占 8.6 GFLOP），单条文本约 6.00 GFLOP。实测单图编码 0.350 s、单条文本 0.302 s（各取 3 次中位数），折合有效算力约 25 GFLOP/s，远低于本机 BLAS 的峰值，说明瓶颈不在矩阵乘。</p>
+
+<table class="rule">
+  <thead><tr><th class="l">场景</th><th style="white-space:nowrap">单次耗时/s</th><th style="white-space:nowrap">每样本/s</th><th class="l">说明</th></tr></thead>
+  <tbody>
+    <tr><td class="l">单张图片编码</td><td>0.350</td><td>0.350</td><td class="l">含 PNG/JPEG 解码与 BICUBIC 缩放</td></tr>
+    <tr><td class="l">单条文本编码</td><td>0.302</td><td>0.302</td><td class="l">含 BPE 分词（约 20–30 token）</td></tr>
+    <tr><td class="l">10 张图片批量编码</td><td>4.51</td><td>0.451</td><td class="l">批处理未见收益，小矩阵 BLAS 调用开销占比升高</td></tr>
+    <tr><td class="l">10 条文本批量编码</td><td>4.39</td><td>0.439</td><td class="l">同上</td></tr>
+  </tbody>
+</table>
+<div class="cap"><b>表 4</b>　本机（x86-64 CPU，NumPy 2.5.5，float32，OpenBLAS 4 线程）实测耗时，3 次取中位数。</div>
+
+<p>真正的开销来自 GELU。题目要求使用与真实权重一致的精确 GELU（0.5<span class="var">x</span>(1+erf(<span class="var">x</span>/√2))），而 <span class="var">math.erf</span> 只能对标量调用，于是实现里对每个元素做一次 Python 循环：视觉塔每层 MLP 有 50×3072=153,600 个元素，12 层约 184 万次标量调用，单图耗时的大部分都花在这里。文本塔每层 77×2048=157,696 个元素，量级相近。可以预期，若改成向量化的 erf 近似或 tanh 形式，端到端时间能下降一个明显比例。</p>
+
+<h2>4.4　边界情况</h2>
+
+<p>除常规样例外，还检查了四类容易出问题的输入。<b>超长文本</b>：把一句话重复 40 次（远超 77 token），分词结果为 77 个 token，最后一个位置被强制改成 EOT（位于下标 76），编码不报错；<b>中文输入</b>：「一只猫坐在窗台上」经 byte-level BPE 得到 21 个 token，EOT 位置正确，输出仍是单位向量（长度 1.000）；<b>批次一致性</b>：同一句话单独编码与放在批次中编码，结果完全相同（最大差 0.0），说明因果掩码确实隔离了填充；<b>单位化</b>：所有图像与文本向量的长度都在 1±6×10<sup>-8</sup> 以内。</p>
+
+<h2>4.5　交互式检索</h2>
+
+<p><span class="var">python test.py --check</span> 的实际输出如下，模型与图库只加载一次，之后可连续查询：</p>
+
+<pre class="code">PASS: image/text embeddings agree with teacher FP32 reference
+PASS: symmetric CLIP loss = 1.2921942248535493e-05
+T2I-01 PASS  For Naomi Watts, Art Is Like a Tattoo. She Explains How.
+T2I-02 PASS  Celebrating America, Scoop by Frosty Scoop
+...
+I2T-05 PASS  Preserving the Past for Museum Visitors of the Future
+Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.</pre>
+
+<p>交互模式下直接输入文字返回最匹配的图片路径，粘贴本地图片路径则返回最匹配的标题与摘要，可以用 <span class="var">--output</span> 把结果导出为「图片副本 + 文本 + results.json」。</p>
+
+<h1>5　Discussion（讨论）</h1>
+
+<p><b>正确性从哪来。</b>这次实现没有做任何「调参式」尝试，靠的是三重校验：先用表 1 的形状核对每个中间张量，再用 token 序列和逐元素容差对齐参考实现，最后用 10 条检索结果做端到端确认。三者缺一不可——形状对但轴选错仍能跑通，数值差 10<sup>-1</sup> 也可能让检索「碰巧」全对。表 2 里的错误都不会抛异常，这正是不用参考实现就很难自查的原因。</p>
+
+<p><b>性能与代价。</b>纯 NumPy 的代价主要体现在两点：一是 GELU 必须逐元素调用标准库函数，二是没有算子融合与缓存，每层都要重新分配中间数组。当前 0.35 s/图的单条延迟对交互式演示完全够用，但如果要检索 20,000 条候选，正确做法是把图库特征离线算好存成 <span class="var">.npz</span>（一次约 2.4 小时，可多进程分摊），在线只编码查询并用一次矩阵乘完成打分——这也是 <span class="var">--full-gallery</span> 模式的思路。进一步的优化方向包括：用 tanh 近似 GELU 并把 MLP 与前后的层归一化融合、文本塔引入 KV 缓存避免重复计算前缀、以及用 float16 存储权重配合 float32 累加。</p>
+
+<p><b>评估的局限。</b>本文报告的 10/10 与 1.29×10<sup>-5</sup> 都是在课程挑选的 10 条成功样例上得到的：模型在这批数据上微调过，损失接近 0 反映的是训练集内的拟合程度，而不是泛化能力；10 个候选的检索也远比 20,000 个候选容易。若要做严肃评估，应当在完整图库上报告 Recall@1/5/10 与 mAP，并按栏目分层统计——新闻数据里艺术类的配图与标题对应关系通常比体育类更强，分栏目的指标才有诊断价值。就本次目标（复现前向推理并验证正确性）而言，这种样例级验证是合适的，但不能外推为模型精度。</p>
+
+<p><b>几点收获。</b>一是浮点稳定性必须提前设计：softmax 与交叉熵都要减行最大值，掩码要用有限大负数；二是「权重方向」这类约定必须从 checkpoint 的转换说明里确认，而不是凭形状猜；三是因果掩码在文本塔里同时承担了「屏蔽未来」和「屏蔽填充」两个职责，理解了这一点，才不会画蛇添足地再加一个 padding mask。用 NumPy 把 151M 参数的模型一行行算出来之后，再看 PyTorch 里的 <span class="var">nn.MultiheadAttention</span>，那些被封装掉的分头、缩放、掩码与拼回，才真正变成了看得见的东西。</p>
+
+<h1>参考文献</h1>
+<div class="refs">
+<p>[1] Radford A., Kim J. W., Hallacy C., et al. Learning Transferable Visual Models From Natural Language Supervision. ICML, 2021.</p>
+<p>[2] Dosovitskiy A., Beyer L., Kolesnikov A., et al. An Image is Worth 16×16 Words: Transformers for Image Recognition at Scale. ICLR, 2021.</p>
+<p>[3] Wang Z., Shan Z., Zhang X., et al. N24News: A New Dataset for Multimodal News Classification. LREC, 2022.</p>
+<p>[4] Ilharco G., Wortsman M., Wightman R., et al. OpenCLIP. Zenodo, 2021. https://github.com/mlfoundations/open_clip</p>
+</div>
+
+<!-- ================= 批阅页 ================= -->
+<div class="grading">
+    <h3>指导教师批阅意见：</h3>
+    <div class="gap"></div>
+    <h3>成绩评定：</h3>
+    <div class="gap2"></div>
+    <div class="sign">
+      指导教师签字：＿＿＿＿＿＿＿＿＿＿<br>
+      ＿＿＿＿ 年 ＿＿ 月 ＿＿ 日
+    </div>
+    <div class="note">
+      <b>备注：</b><br>
+      1、报告内的项目或内容设置，可根据实际情况加以调整和补充。<br>
+      2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

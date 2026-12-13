@@ -1,0 +1,21 @@
+# 模型权重（613 MB，超过 GitHub 单文件 100 MB 限制，按课程要求从畅课平台获取）
+openclip.npz
+
+# 源数据（24 MB 元信息 CSV，可由 openclip.npz 同批发布包获得）
+data.csv
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# 运行输出
+results/
+*.log
+
+# LaTeX 中间文件
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.synctex.gz
