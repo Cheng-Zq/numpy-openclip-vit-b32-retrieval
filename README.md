@@ -67,6 +67,8 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 
 上表共 45 个空白步骤（`grep -o "\[TODO-0[0-9]\]" *.py` 可数出），与题目说明的 45 步一致；教师 README 里的「答案行数」统计的是补全后新增的行数，与此列不同。
 
+题目提供的代码（含其原有的常量、逗号间距与注释格式）一律保持原样，只在 `raise NotImplementedError` 处填写空白，便于与框架逐行对照；新增代码另起 `PATCH_SIZE` 之类的模块常量，不改动给定的函数签名与调用结构。
+
 实现约束：只用 `np.array/reshape/transpose/tile/concatenate/stack`、`mean/sum/max`、`sqrt/exp`、矩阵乘法、索引与基本 Python 循环；`math.log`、`math.erf` 为标准库函数。
 
 ## 实现要点
