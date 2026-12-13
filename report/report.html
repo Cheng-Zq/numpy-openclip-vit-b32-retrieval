@@ -42,12 +42,14 @@
     font-family: "Times New Roman", "SimSun", serif; }
   table.rule { border-top: 1.3pt solid #000; border-bottom: 1.3pt solid #000; }
   table.rule thead th { border-bottom: 0.7pt solid #000; }
+  table.compact { font-size: 9.4pt; }
+  table.compact th, table.compact td { padding: 2.1pt 4pt; }
   th, td { padding: 3.2pt 5pt; text-align: center; vertical-align: middle; }
   td.l, th.l { text-align: left; }
   .cap { text-align: center; font-size: 10.2pt; margin: 2pt 0 10pt; text-indent: 0;
-    page-break-before: avoid; page-break-after: avoid; }
+    page-break-before: avoid; }
   .cap b { font-family: "SimHei", sans-serif; font-weight: normal; }
-  figure { margin: 10pt 0 4pt; text-align: center; page-break-inside: avoid; }
+  figure, .keep { margin: 10pt 0 4pt; text-align: center; page-break-inside: avoid; break-inside: avoid; }
   figure img { max-width: 100%; }
   pre.code {
     font-family: Consolas, "Courier New", monospace; font-size: 9.2pt; line-height: 1.38;
@@ -111,10 +113,10 @@
 
 <p>图 1 给出本次实现的完整流水线。左右两列分别是视觉塔与文本塔，右侧小标签对应该环节涉及的练习点。两塔在底部汇合到同一个 512 维嵌入空间，再计算相似度矩阵并排序。</p>
 
-<figure>
-  <img src="figs/fig_pipeline.png" style="width:99%">
+<div class="keep">
+  <img src="figs/fig_pipeline.png" style="width:96%">
   <div class="cap"><b>图 1</b>　本次实现的推理流水线。每个方框内的形状为单样本（batch=1）时的张量形状，标注 TODO 的环节为需要补全的部分。</div>
-</figure>
+</div>
 
 <p>训练阶段使用的目标函数是对称 InfoNCE。设一个批次有 <span class="var">B</span> 条图文对，图像矩阵 <span class="var">I</span>∈ℝ<sup><span class="var">B</span>×512</sup>、文本矩阵 <span class="var">T</span>∈ℝ<sup><span class="var">B</span>×512</sup> 均已做过 L2 归一化，则</p>
 
@@ -210,37 +212,39 @@ attended = weights @ v                                           # [B,H,L,64]</p
 
 <p>最有说服力的验证是把同一批输入分别喂给本实现与教师参考实现，逐元素比较。10 条演示样本的结果是：文本 token 序列完全一致（10 行逐位相同）；图像嵌入的最大绝对误差 4.3×10<sup>-7</sup>，文本嵌入 2.5×10<sup>-7</sup>；脚本给出的容差是 5×10<sup>-4</sup> 与 5×10<sup>-5</sup>，实测误差比容差小两个数量级（约为容差的 1/116）。这说明残差来自 float32 累加顺序（BLAS 分块与多线程归约次序不同），而不是公式或轴选错——如果任何一处算错，误差会在 10<sup>-1</sup> 量级，不可能停在 10<sup>-7</sup>。</p>
 
-<p>同一批 10 条样本上的对称 InfoNCE 损失为 1.29×10<sup>-5</sup>。这个数字很小，原因在 2.2 节已经交代：对角相似度均值 0.7822、非对角 0.5475，乘以 100 后正确对的 logit 比最强干扰项高出约 23，softmax 之后正确类的概率已接近 1，交叉熵自然趋近 0。</p>
+<p>同一批 10 条样本上的对称 InfoNCE 损失为 1.29×10<sup>-5</sup>。这个数字很小，原因在 2.2 节已经交代：对角相似度均值 0.7822、非对角均值 0.5475，乘以 100 后正确对的 logit 平均比干扰项均值高约 23；若逐样本地与最强干扰项相比，平均高 16、最低 9.6（即 4.2 节的判别间隔）。交叉熵按最强干扰项计算，因此损失很小但并非恒为零。</p>
 
 <h2>4.2　双向检索</h2>
 
 <p>10 条样本同时充当查询与候选，构造 10×10 的相似度矩阵，两个方向各取 Top-1，结果全部命中（表 3）。图 2(a) 是该矩阵的可视化，对角线整齐地被选出；图 2(b) 给出每条样本「正确对的分数 − 最强干扰项的分数」，即判别间隔，最小 0.096，最大 0.238，20 个（方向×样本）间隔的平均 0.165，说明正确项的优势并不依赖个别样本的偶然高分。</p>
 
-<figure>
-  <img src="figs/fig_similarity.png" style="width:99%">
-  <div class="cap"><b>图 2</b>　(a) 10×10 余弦相似度矩阵，黑框标出对角（正确配对）；(b) 每条样本的 Top-1 与 Top-2 分值差，红为文→图、蓝为图→文。</div>
-</figure>
+<div class="keep">
+  <img src="figs/fig_similarity.png" style="width:86%">
+  <div class="cap"><b>图 2</b>　(a) 10×10 余弦相似度矩阵，黑框标出对角（正确配对）；(b) 每条样本的 Top-1 与 Top-2 分值差，横轴与表 3 的用例编号一一对应（T1–T5 为 T2I-01…05，I1–I5 为 I2T-01…05），红为文→图、蓝为图→文。</div>
+</div>
 
-<table class="rule">
-  <thead><tr><th style="width:12%">编号</th><th style="width:13%">方向</th><th class="l">Top-1 命中的标题</th><th style="width:13%">栏目</th><th style="width:12%">间隔</th></tr></thead>
+<table class="rule compact">
+  <thead><tr><th style="width:11%">编号</th><th style="width:13%">方向</th><th class="l">Top-1 命中的标题</th><th style="width:13%">栏目</th><th style="width:12%">间隔</th></tr></thead>
   <tbody>
     <tr><td>T2I-01</td><td>文→图</td><td class="l">For Naomi Watts, Art Is Like a Tattoo</td><td>arts_culture</td><td>0.1166</td></tr>
     <tr><td>T2I-02</td><td>文→图</td><td class="l">Celebrating America, Scoop by Frosty Scoop</td><td>food</td><td>0.1868</td></tr>
     <tr><td>T2I-03</td><td>文→图</td><td class="l">Was Mary Todd Lincoln Driven “Mad”…</td><td>health_science</td><td>0.1966</td></tr>
     <tr><td>T2I-04</td><td>文→图</td><td class="l">Millennial Moms-to-Be Don't Hide the Bump</td><td>homes_lifestyle</td><td>0.1062</td></tr>
-    <tr><td>T2I-05</td><td>文→图</td><td class="l">Using the Airbnb Model to Protect the Environment</td><td>society_economy</td><td>0.2033</td></tr>
+    <tr><td>T2I-05</td><td>文→图</td><td class="l">Using the Airbnb Model to Protect…</td><td>society_economy</td><td>0.2033</td></tr>
     <tr><td>I2T-01</td><td>图→文</td><td class="l">The Athletic Lays Off 8 Percent of Staff</td><td>sports</td><td>0.2384</td></tr>
     <tr><td>I2T-02</td><td>图→文</td><td class="l">Weekend Auto Calendar: Pebble, Pebble Everywhere</td><td>technology_transport</td><td>0.1829</td></tr>
-    <tr><td>I2T-03</td><td>图→文</td><td class="l">In Chengdu, Finding Peace in Parks and Heat in Cuisine</td><td>travel</td><td>0.2252</td></tr>
+    <tr><td>I2T-03</td><td>图→文</td><td class="l">In Chengdu, Finding Peace in Parks…</td><td>travel</td><td>0.2252</td></tr>
     <tr><td>I2T-04</td><td>图→文</td><td class="l">Met Museum Plans Michelangelo Exhibition</td><td>arts_culture</td><td>0.1539</td></tr>
-    <tr><td>I2T-05</td><td>图→文</td><td class="l">Preserving the Past for Museum Visitors of the Future</td><td>arts_culture</td><td>0.0962</td></tr>
+    <tr><td>I2T-05</td><td>图→文</td><td class="l">Preserving the Past for Museum Visitors…</td><td>arts_culture</td><td>0.0962</td></tr>
   </tbody>
 </table>
 <div class="cap"><b>表 3</b>　10 条精选样例的检索结果。10 条均为 Top-1 命中；需要强调这些是课程从微调模型中挑选出的成功样例，用于验证代码正确性，不代表 20,000 条候选上的整体准确率。</div>
 
+
+
 <h2>4.3　计算性能</h2>
 
-<p>按乘加各计一次浮点运算，单张图片的理论计算量约 8.86 GFLOP（视觉塔 12 层约占 8.6 GFLOP），单条文本约 6.00 GFLOP。实测单图编码 0.350 s、单条文本 0.302 s（各取 3 次中位数），折合有效算力约 25 GFLOP/s，远低于本机 BLAS 的峰值，说明瓶颈不在矩阵乘。</p>
+<p>按乘加各计一次浮点运算，单张图片的理论计算量约 8.86 GFLOP（视觉塔 12 层约占 8.6 GFLOP），单条文本约 6.00 GFLOP。实测单图编码 0.350 s、单条文本 0.302 s（各取 3 次中位数，见表 4），折合有效算力约 25 GFLOP/s，远低于本机 BLAS 的峰值，说明瓶颈不在矩阵乘。</p>
 
 <table class="rule">
   <thead><tr><th class="l">场景</th><th style="white-space:nowrap">单次耗时/s</th><th style="white-space:nowrap">每样本/s</th><th class="l">说明</th></tr></thead>
@@ -257,11 +261,11 @@ attended = weights @ v                                           # [B,H,L,64]</p
 
 <h2>4.4　边界情况</h2>
 
-<p>除常规样例外，还检查了四类容易出问题的输入。<b>超长文本</b>：把一句话重复 40 次（远超 77 token），分词结果为 77 个 token，最后一个位置被强制改成 EOT（位于下标 76），编码不报错；<b>中文输入</b>：「一只猫坐在窗台上」经 byte-level BPE 得到 21 个 token，EOT 位置正确，输出仍是单位向量（长度 1.000）；<b>批次一致性</b>：同一句话单独编码与放在批次中编码，结果完全相同（最大差 0.0），说明因果掩码确实隔离了填充；<b>单位化</b>：所有图像与文本向量的长度都在 1±6×10<sup>-8</sup> 以内。</p>
+<p>除常规样例外，还检查了四类容易出问题的输入。<b>超长文本</b>：把一句话重复 40 次（远超 77 token），分词结果为 77 个 token，最后一个位置被强制改成 EOT（位于下标 76），编码不报错；<b>中文输入</b>：「一只猫坐在窗台上」经 byte-level BPE 得到 21 个 token，EOT 位置正确，输出仍是单位向量（长度 1.000）；<b>批次与填充</b>：同一句话单独编码、放进 2 条与 4 条批次（其他样本长度不同、填充长度随之改变）后，该条的向量最大差为 1.3×10<sup>-7</sup>，图像同样如此（8.9×10<sup>-8</sup>）；差异只来自批量矩阵乘的 float32 舍入，与填充长度无关，说明因果掩码确实把 EOT 之后的填充挡在注意力之外；<b>单位化</b>：所有图像与文本向量的长度都落在 1±2×10<sup>-7</sup> 以内。</p>
 
 <h2>4.5　交互式检索</h2>
 
-<p><span class="var">python test.py --check</span> 的实际输出如下，模型与图库只加载一次，之后可连续查询：</p>
+<p><span class="var">python test.py --check</span> 的实际输出如下：</p>
 
 <pre class="code">PASS: image/text embeddings agree with teacher FP32 reference
 PASS: symmetric CLIP loss = 1.2921942248535493e-05
@@ -271,7 +275,7 @@ T2I-02 PASS  Celebrating America, Scoop by Frosty Scoop
 I2T-05 PASS  Preserving the Past for Museum Visitors of the Future
 Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.</pre>
 
-<p>交互模式下直接输入文字返回最匹配的图片路径，粘贴本地图片路径则返回最匹配的标题与摘要，可以用 <span class="var">--output</span> 把结果导出为「图片副本 + 文本 + results.json」。</p>
+<p>把参数换成 <span class="var">--interactive</span> 即进入交互模式：模型与图库只加载一次，之后直接输入文字返回最匹配的图片路径，粘贴本地图片路径则返回最匹配的标题与摘要，用 <span class="var">--output</span> 可把结果导出为「图片副本 + 文本 + results.json」。</p>
 
 <h1>5　Discussion（讨论）</h1>
 
@@ -306,7 +310,6 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.</pre
       1、报告内的项目或内容设置，可根据实际情况加以调整和补充。<br>
       2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
     </div>
-  </div>
 </div>
 
 </body>

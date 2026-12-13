@@ -20,8 +20,9 @@
 ├── preprocess_image.py  # 最短边 BICUBIC 缩放 + 中心裁剪 + CHW 归一化（题目提供）
 ├── preprocess_text.py   # 原始 49,408 词表 byte-level BPE、SOT/EOT、填充（题目提供）
 ├── test.py              # 参考数值校验与交互式检索（题目提供）
+├── openclip.npz         # 613 MB 微调权重（未提交，从畅课平台下载后放入本目录）
 ├── data.csv             # N24News 源数据 20,000 条元信息（24 MB，未提交，见"数据与许可"）
-├── demo_data/           # 10 张演示图 + 标题摘要 + 独立参考特征
+├── demo_data/           # 10 张演示图（images/）、cases.json、教师参考特征 reference.npz
 └── report/              # 实验报告 PDF、可打印 HTML 源与插图
 ```
 
@@ -52,17 +53,19 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 
 ## 需要补全的 9 个练习点
 
-| 练习 | 位置 | 行数 | 关键点 |
+| 练习 | 位置 | 空白步骤 | 关键点 |
 | --- | --- | --- | --- |
 | TODO-01 | `ImageEncoder.patchify` | 3 | `[B,3,224,224] → [B,3,7,32,7,32] → [B,7,7,3,32,32] → [B,49,3072]` |
 | TODO-02 | `MultiHeadAttention.split_heads` | 2 | `[B,L,D] → [B,L,H,64] → [B,H,L,64]` |
-| TODO-03 | `MultiHeadAttention.__call__` | 16 | QKV 投影（`weight.T`）、`√64` 缩放、行最大值平移的 softmax、多头合并 |
+| TODO-03 | `MultiHeadAttention.__call__` | 11 | QKV 投影（`weight.T`）、`√64` 缩放、行最大值平移的 softmax、多头合并 |
 | TODO-04 | `TransformerBlock.__call__` | 8 | Pre-LN：`x + Attn(LN(x))`，`x + MLP(LN(x))` |
 | TODO-05 | `ImageEncoder.embed` | 3 | patch 投影（无偏置）、拼 CLS、加位置编码 |
-| TODO-06 | `ImageEncoder.__call__` | 10 | 12 层全可见注意力、CLS 池化、`visual.proj`（不转置）、L2 归一化 |
-| TODO-07 | `TextEncoder.__call__` | 13 | 12 层因果注意力、首个 EOT(49407) 池化、`text_projection`（不转置） |
+| TODO-06 | `ImageEncoder.__call__` | 7 | 12 层全可见注意力、CLS 池化、`visual.proj`（不转置）、L2 归一化 |
+| TODO-07 | `TextEncoder.__call__` | 4 | 12 层因果注意力、首个 EOT(49407) 池化、`text_projection`（不转置） |
 | TODO-08 | `CLIP.similarity` | 1 | `images @ texts.T` → `[N,M]` |
-| TODO-09 | `CLIP.contrastive_loss` | 10 | 两个方向的交叉熵取平均，`log Σexp(x−max) − (x_ii−max)` |
+| TODO-09 | `CLIP.contrastive_loss` | 6 | 两个方向的交叉熵取平均，`log Σexp(x−max) − (x_ii−max)` |
+
+上表共 45 个空白步骤（`grep -o "\[TODO-0[0-9]\]" *.py` 可数出），与题目说明的 45 步一致；教师 README 里的「答案行数」统计的是补全后新增的行数，与此列不同。
 
 实现约束：只用 `np.array/reshape/transpose/tile/concatenate/stack`、`mean/sum/max`、`sqrt/exp`、矩阵乘法、索引与基本 Python 循环；`math.log`、`math.erf` 为标准库函数。
 
@@ -85,7 +88,7 @@ Passed 10/10 curated examples; 10 candidates; this is not dataset accuracy.
 | 10 图批编码 | 4.51 s（3 次中位数） |
 | 10 文本批编码 | 4.39 s（3 次中位数） |
 | 与教师参考最大误差 | 图像 4.3e-7，文本 2.5e-7，token 完全一致 |
-| 相似度 | 对角均值 0.7822，非对角均值 0.5475，平均间隔 0.2347 |
+| 相似度 | 对角均值 0.7822，非对角均值 0.5475，两者相差 0.2347；逐样本判别间隔（正确对减最强干扰项）平均 0.165，最小 0.096 |
 | 双向 Top-1 | 10/10 与 10/10（10 条精选样例，非数据集准确率） |
 | 对称 InfoNCE 损失 | 1.29e-5（`exp(logit_scale)=100`，温度 0.01） |
 
