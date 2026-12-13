@@ -255,7 +255,7 @@ attended = weights @ v                                           # [B,H,L,64]</p
     <tr><td class="l">10 条文本连续编码</td><td>2.96</td><td>0.296</td><td class="l">逐条前向累加，3 次取中位数</td></tr>
   </tbody>
 </table>
-<div class="cap"><b>表 4</b>　本机（x86-64 CPU，NumPy 2.5.5，float32，OpenBLAS 4 线程）同一进程内预热后实测。逐张调用的合计约为单次的 10 倍，说明这里只有串行调用、没有批量并行，单次固定的 Python/BLAS 开销很小。</div>
+<div class="cap"><b>表 4</b>　本机（AMD Ryzen 9 8945HX，Windows 11，NumPy 2.5.5，float32，OpenBLAS 4 线程）同一进程内预热后实测。逐张调用的合计约为单次的 10 倍，说明这里只有串行调用、没有批量并行，单次固定的 Python/BLAS 开销很小。</div>
 
 <p>真正的开销来自 GELU。题目要求使用与真实权重一致的精确 GELU（0.5<span class="var">x</span>(1+erf(<span class="var">x</span>/√2))），而 <span class="var">math.erf</span> 只能对标量调用，于是实现里对每个元素做一次 Python 循环：视觉塔每层 MLP 有 50×3072=153,600 个元素，12 层约 184 万次标量调用，单图耗时的大部分都花在这里。文本塔每层 77×2048=157,696 个元素，量级相近。可以预期，若改成向量化的 erf 近似或 tanh 形式，端到端时间能下降一个明显比例。</p>
 
