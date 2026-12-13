@@ -110,9 +110,15 @@ report('long query is truncated to 77 tokens',
        f'tokens = {int(model.preprocess_text(queries[-1]).shape[1])}, last id = '
        f'{int(model.preprocess_text(queries[-1])[0, -1])}')
 
-mixed = model.similarity(query_vectors, texts)
-report('text->image scores are finite', bool(np.isfinite(mixed).all()),
-       f'score range = {mixed.min():.4f} .. {mixed.max():.4f}')
+text_to_image = model.similarity(query_vectors, images)          # [queries, gallery]
+report('text->image scores are finite and in [-1,1]',
+       bool(np.isfinite(text_to_image).all()) and float(np.abs(text_to_image).max()) <= 1.0 + 1e-6,
+       f'shape = {text_to_image.shape}, range = {text_to_image.min():.4f} .. {text_to_image.max():.4f}')
+
+image_to_text = model.similarity(images[:3], query_vectors)      # [images, queries]
+report('image->text equals transpose of text->image',
+       float(np.abs(image_to_text - text_to_image[:, :3].T).max()) < 1e-6,
+       f'max |d| = {float(np.abs(image_to_text - text_to_image[:, :3].T).max()):.3e}')
 
 # 5) causal padding independence ---------------------------------------------
 alone = model.encode_text('a dog')

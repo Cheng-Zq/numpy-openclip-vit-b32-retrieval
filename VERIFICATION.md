@@ -35,10 +35,11 @@ PASS  similarity = cosine definition                   max |d| = 1.192e-07
 PASS  similarity shape                                 shape = (3, 4)
 PASS  text queries encode to unit vectors              norm range = 0.99999994 .. 1.00000000
 PASS  long query is truncated to 77 tokens             tokens = 77, last id = 49407
-PASS  text->image scores are finite                    score range = 0.3689 .. 0.7079
+PASS  text->image scores are finite and in [-1,1]      shape = (6, 10), range = 0.3444 .. 0.6440
+PASS  image->text equals transpose of text->image      max |d| = 5.960e-08
 PASS  padding does not change the EOT vector           max |d| = 1.341e-07
 
-11/11 checks passed
+12/12 checks passed
 ```
 
 ## 3. 自由查询
@@ -71,8 +72,9 @@ results.json
 
 - `test.py --check` 与教师 FP32 参考逐位对齐：token 完全一致，图像/文本嵌入最大绝对误差 4.32e-7 / 2.46e-7，
   对称损失 1.2922e-5，10 条用例双向 Top-1 全部命中。
-- `verify.py` 的 11 项独立检查全部通过：损失与独立 log-sum-exp 复算一致（差 4.8e-8，来自 float32 舍入），
-  相似度与余弦定义一致（差 1.2e-7），非平凡输入（中文、长句、纯标点）都得到单位向量，因果掩码对填充不敏感。
+- `verify.py` 的 12 项独立检查全部通过：损失与独立 log-sum-exp 复算一致（差 4.8e-8，来自 float32 舍入），
+  相似度与余弦定义一致（差 1.2e-7），文→图分数落在 [-1,1] 且与图→文矩阵互为转置（差 6.0e-8，说明
+  两个方向用的是同一套 512 维嵌入），非平凡输入（中文、长句、纯标点）都得到单位向量，因果掩码对填充不敏感。
 - 三条命令行入口（`--text`、`--image`、`--output`）实跑正常，导出目录含 `01.jpg`、`01.txt` 与 `results.json`。
 
 记录中的路径以 `<repo>` 表示仓库根目录；`_ver_tmp/` 只是本次复验的临时目录，未提交。
