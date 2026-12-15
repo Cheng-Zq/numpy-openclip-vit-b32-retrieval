@@ -7,7 +7,7 @@
 - 模型：ViT-B-32 双塔。视觉塔 12 层 / 宽 768 / 12 头；文本塔 12 层 / 宽 512 / 8 头；共享 512 维嵌入空间
 - 任务：给定任意文字返回最匹配的图片路径；给定任意图片返回最匹配的标题与摘要
 - 结果：与教师 FP32 参考实现的最大绝对误差 **4.3×10⁻⁷**（视觉）/ **2.5×10⁻⁷**（文本），10 条精选样例双向 Top-1 **10/10**
-- 实验报告：`report/main.pdf`（11 页：封面 + 9 页正文 + 批阅页），排版源 `report/report.html`
+- 实验报告：`report/2025681104程宗庆Python大项目作业.pdf`（11 页：封面 + 9 页正文 + 批阅页），排版源 `report/report.html`
 - 复验记录：`VERIFICATION.md`（提交前实跑的命令与输出）
 
 ## 目录结构
@@ -119,7 +119,7 @@ Implementations、Results、Discussion、批阅页），页码由打印后处理
 
 ```bash
 "C:/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --no-pdf-header-footer \
-  --print-to-pdf="report/main.pdf" "file:///C:/Users/John/Desktop/Python_Final_Project/report/report.html"
+  --print-to-pdf="report/2025681104程宗庆Python大项目作业.pdf" "file:///C:/Users/John/Desktop/Python_Final_Project/report/report.html"
 ```
 
 ## 数据与许可
